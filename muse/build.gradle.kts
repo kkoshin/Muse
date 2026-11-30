@@ -86,6 +86,11 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.koin.test)
         }
+        androidUnitTest.dependencies {
+            implementation(libs.junit)
+            implementation(libs.compose.ui.test.junit4)
+            implementation(libs.robolectric)
+        }
         iosMain.dependencies {
             implementation(libs.sql.ios)
         }
@@ -147,6 +152,14 @@ android {
     dependencies {
         debugImplementation(libs.compose.ui.tooling.preview)
         debugImplementation(libs.compose.ui.tooling)
+        // Declares the host activity used by createAndroidComposeRule in JVM tests.
+        debugImplementation(libs.compose.ui.test.manifest)
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
     }
 
     lint {
