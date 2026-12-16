@@ -55,9 +55,9 @@ base64 -w0 play-upload.jks
 ## 三、每次发版流程（Play 渠道）
 
 1. 按 [SKILL.md](../SKILL.md) 准备发布，并完成 [发布验证清单](release-guide.md) 中的版本配置、changelog、构建及手动回归。
-2. 手动运行 `package.yml`，或创建 GitHub Release 触发构建（单独推 tag 不会触发），产出两个 artifact：
-   - `release-artifacts`：GitHub Release / F-Droid 用 APK（`assembleRelease`，含 xcrash）+ `mapping/release/mapping.txt`（**原流程不变**）
-   - `play-aab`：`Muse-<version>.aab`（`bundlePlay`，**不含 xcrash**）+ `mapping/play/mapping.txt`（已用 Play 上传密钥签名）
+2. 手动运行 `package.yml`，或创建 GitHub Release 触发构建（单独推 tag 不会触发），产出两个 Actions artifact：
+   - `release-artifacts`：GitHub Release / F-Droid 用 APK（`assembleRelease`，含 xcrash）+ `mapping/release/mapping.txt`（**原流程不变**）。当由 GitHub Release 触发时，工作流还会把这两个文件自动挂到该 Release 的 assets（Release 里只包含 F-Droid 渠道的 APK + mapping）。
+   - `play-aab`：`Muse-<version>.aab`（`bundlePlay`，**不含 xcrash**）+ `mapping/play/mapping.txt`（已用 Play 上传密钥签名）。它不会挂到 GitHub Release，仍由你手动上传 Play Console。
 
    Play 包走独立的 `play` build type：xcrash 的预编译 `.so` 非 16 KB 对齐、会被 Play 拒收，故不打包（`releaseImplementation`/`debugImplementation` 限定依赖）。因此 Play 版的崩溃报告不在应用内，改由 Play Console 的 **Android vitals** 提供。流水线里有断言步骤把关，xcrash 若溜回去会直接 fail。
 3. 下载 `play-aab`，在 Play Console → 测试 → 内部测试（先）或正式版 → 创建新版本 → 上传 AAB。

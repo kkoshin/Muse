@@ -42,6 +42,7 @@ Android 发布候选包的基础验证：
 
 - 将发布变更合入主分支。需要新 GitHub Release 时使用对应版本 tag；仅增加 `versionCode` 的 Play 更新可以手动运行发布工作流，无需重复创建同名 tag。
 - 手动运行 `.github/workflows/package.yml`，或创建 GitHub Release 触发构建；单独推送 tag 不会触发该工作流。
+- 由 GitHub Release 触发时，工作流会自动把已签名的 F-Droid / GitHub Release APK 和 `mapping/release/mapping.txt` 挂到该 Release 的 assets；手动 `workflow_dispatch` 不会自动挂载，只能从 `release-artifacts` Actions artifact 获取。Release assets 只包含这两项，Play AAB 不在其中。
 - 从工作流下载已使用 Play 上传密钥签名的 `play-aab` 产物及其 `mapping.txt`，上传内部测试轨，并验证实际安装的版本。
 - 检查 Play Console 的兼容性报告及 Android vitals，完成内部测试后发布正式版。
 

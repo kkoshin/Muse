@@ -5,6 +5,9 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -80,6 +83,39 @@ jobs:
             composeApp/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
           retention-days: 20
+
+      # Attach the F-Droid / GitHub Release APK and its R8 mapping directly to
+      # the GitHub Release that triggered this run. The Play AAB stays out of
+      # the release and remains in the separate play-aab artifact.
+      - name: Attach F-Droid artifacts to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          set -euo pipefail
+          apk="${{ steps.rename_signed_file.outputs.filePath }}"
+          mapping="composeApp/build/outputs/mapping/release/mapping.txt"
+          for file in "$apk" "$mapping"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::missing release asset: $file"
+              exit 1
+            fi
+            name="$(basename "$file")"
+            # Make re-runs idempotent: replace an existing asset with the same name.
+            existing_ids=$(gh api "repos/${{ github.repository }}/releases/$RELEASE_ID/assets?per_page=100" \
+              --jq ".[] | select(.name == \"$name\") | .id")
+            for asset_id in $existing_ids; do
+              gh api --method DELETE "repos/${{ github.repository }}/releases/assets/$asset_id"
+            done
+            # Release asset uploads must go to uploads.github.com, not api.github.com.
+            curl -fsS -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$file" \
+              "https://uploads.github.com/repos/${{ github.repository }}/releases/$RELEASE_ID/assets?name=$name"
+          done
 
       # Google Play upload bundle: signed with the Play upload key (PLAY_KEYSTORE_*),
       # which is intentionally separate from the GitHub Release key (KEY_STORE_*).
