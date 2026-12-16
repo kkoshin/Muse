@@ -20,7 +20,7 @@ kotlin {
 
     cocoapods {
         name = "muse"
-        version = "0.2.1"
+        version = "0.2.2"
         summary = "muse feature"
         homepage = "https://github.com/kkoshin"
         ios.deploymentTarget = "16.0"
@@ -159,6 +159,16 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // SettingScreenScreenshotTest launches a ComponentActivity declared by
+            // compose.ui.test.manifest, which is only merged into the debug variant.
+            // Keep screenshot tests on testDebugUnitTest; release unit tests skip them.
+            all { test ->
+                if (test.name.contains("Release")) {
+                    test.filter.excludeTestsMatching(
+                        "io.github.kkoshin.muse.feature.setting.SettingScreenScreenshotTest"
+                    )
+                }
+            }
         }
     }
 

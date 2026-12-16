@@ -1,0 +1,4 @@
+- Fixed long-text (Reading mode) audio being saved in the wrong folder.
+- Deleted cached audio is now regenerated automatically.
+- Sound effect generation now reports errors and cleans up partial files.
+- Updated Kotlin and Compose Multiplatform dependencies.
