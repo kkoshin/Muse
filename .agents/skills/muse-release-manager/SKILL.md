@@ -64,6 +64,8 @@ After pushing to main:
 2. Push Tag: `git push origin v<versionName>`
 3. Draft GitHub Release on the repository page.
 
+The release workflow (`.github/workflows/package.yml`) triggers on GitHub Release creation. It automatically attaches the signed F-Droid / GitHub Release APK and its R8 `mapping.txt` to that release (release assets contain only those two files). Manual `workflow_dispatch` runs only produce the `release-artifacts` Actions artifact. Google Play stays manual: the Play AAB is in the separate `play-aab` Actions artifact and is never attached to the GitHub Release.
+
 ## Workflow: Publish to Google Play
 
 Google Play uses the signed **AAB** produced by the `package.yml` workflow (manual upload to Play Console; no Play API integration).
