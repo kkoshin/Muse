@@ -23,8 +23,12 @@ import io.github.kkoshin.muse.core.provider.SupportedAudioType
 import io.github.kkoshin.muse.core.provider.TTSProvider
 import io.github.kkoshin.muse.core.provider.Voice
 import io.github.kkoshin.muse.platformbridge.MediaStoreHelper
+import io.github.kkoshin.muse.platformbridge.logcat
 import io.github.kkoshin.muse.platformbridge.toUri
 import io.github.kkoshin.muse.repo.MusePathManager
+import io.github.kkoshin.muse.repo.VoiceAudioKind
+import io.github.kkoshin.muse.repo.getVoiceRelativePath
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -73,6 +77,22 @@ actual class SpeechProcessorManager(
         }
     }
 
+    private suspend fun getValidCachedAudioPath(key: Preferences.Key<String>): Path? {
+        val raw = appContext.dataStore.data.first()[key] ?: return null
+        val uri = runCatching { raw.toUri() }.getOrNull() ?: return null
+        val readable = withContext(Dispatchers.IO) {
+            runCatching {
+                appContext.contentResolver.openInputStream(uri)?.use { true } ?: false
+            }.getOrDefault(false)
+        }
+        return if (readable) {
+            uri.toOkioPath()
+        } else {
+            logcat { "Cached audio is missing or unreadable: $raw" }
+            null
+        }
+    }
+
     /**
      * 生成长句子
      * 仅支持 mp3 格式
@@ -82,11 +102,9 @@ actual class SpeechProcessorManager(
         val key = stringPreferencesKey("${voiceId}_$textHash")
         return runCatching {
             check(longText.isNotBlank())
-            appContext.dataStore.data
-                .first()[key]
-                ?.toUri()?.toOkioPath() ?: run {
+            getValidCachedAudioPath(key) ?: run {
                 val audio = provider.generate(voiceId, longText).getOrThrow()
-                assert(audio.mimeType == SupportedAudioType.MP3) {
+                check(audio.mimeType == SupportedAudioType.MP3) {
                     "only support Mp3 yet."
                 }
                 // 文本可能比较长，文件名只能取它的 hash 值
@@ -97,7 +115,7 @@ actual class SpeechProcessorManager(
                             appContext,
                             MediaStoreType.Audio,
                             fileName,
-                            "Music/${MusePathManager.getMusicRelativePath()}/$voiceId",
+                            getVoiceRelativePath(voiceId, VoiceAudioKind.READING),
                             enablePending = true,
                         ).let {
                             it.write {
@@ -126,9 +144,7 @@ actual class SpeechProcessorManager(
         val key = stringPreferencesKey("${voiceId}_${text.lowercase()}")
         return runCatching {
             check(text.isNotBlank())
-            appContext.dataStore.data
-                .first()[key]
-                ?.toUri()?.toOkioPath() ?: run {
+            getValidCachedAudioPath(key) ?: run {
                 val audio = provider.generate(voiceId, text).getOrThrow()
                 val fileExtName = when (audio.mimeType) {
                     SupportedAudioType.MP3 -> ".mp3"
@@ -137,7 +153,7 @@ actual class SpeechProcessorManager(
                 }
                 withContext(Dispatchers.IO) {
                     mediaStoreHelper.saveAudio(
-                        relativePath = "${MusePathManager.getMusicRelativePath()}/$voiceId",
+                        relativePath = getVoiceRelativePath(voiceId, VoiceAudioKind.PHRASE),
                         fileName = "${text.lowercase()}$fileExtName",
                         action = {
                             writeAll(audio.content)
@@ -189,23 +205,37 @@ actual class SpeechProcessorManager(
         config: SoundEffectConfig,
         fileNameWithoutExtension: String,
     ): Result<Path> {
-        val targetUri = MediaFile
-            .create(
-                appContext,
-                MediaStoreType.Downloads,
-                "$fileNameWithoutExtension.mp3",
-                MusePathManager.getExportRelativePath(),
-                enablePending = false,
-            ).mediaUri
+        val mediaFile = MediaFile.create(
+            appContext,
+            MediaStoreType.Downloads,
+            "$fileNameWithoutExtension.mp3",
+            MusePathManager.getExportRelativePath(),
+            enablePending = true,
+        )
+        val targetUri = mediaFile.mediaUri
         return withContext(Dispatchers.IO) {
-            appContext.contentResolver.openOutputStream(targetUri)!!.use { outputStream ->
-                soundEffectProvider.makeSoundEffects(
-                    prompt,
-                    config,
-                    outputStream.sink(),
-                )
+            val result = runCatching {
+                val outputStream = appContext.contentResolver.openOutputStream(targetUri)
+                    ?: error("Cannot open output stream for $targetUri")
+                outputStream.use { stream ->
+                    soundEffectProvider.makeSoundEffects(
+                        prompt,
+                        config,
+                        stream.sink(),
+                    ).getOrThrow()
+                }
+                mediaFile.releasePendingStatus()
+                targetUri.toOkioPath()
             }
-            Result.success(targetUri.toOkioPath())
+            result.exceptionOrNull()?.let { failure ->
+                runCatching {
+                    appContext.contentResolver.delete(targetUri, null, null)
+                }.onFailure { cleanupFailure ->
+                    logcat { "Failed to delete partial sound effect: $cleanupFailure" }
+                }
+                if (failure is CancellationException) throw failure
+            }
+            result
         }
     }
 

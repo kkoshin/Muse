@@ -27,5 +27,14 @@ class MusePathManagerTest {
 
         val musicPath = MusePathManager.getMusicRelativePath()
         assertEquals("Music", musicPath)
+
+        assertEquals(
+            "Music/test_voice_id",
+            getVoiceRelativePath("test_voice_id", VoiceAudioKind.PHRASE),
+        )
+        assertEquals(
+            "Music/reading/test_voice_id",
+            getVoiceRelativePath("test_voice_id", VoiceAudioKind.READING),
+        )
     }
 }
