@@ -18,6 +18,8 @@ import io.github.kkoshin.muse.platformbridge.logcat
 import io.github.kkoshin.muse.platformbridge.toNsUrl
 import io.github.kkoshin.muse.platformbridge.toOkioPath
 import io.github.kkoshin.muse.repo.MusePathManager
+import io.github.kkoshin.muse.repo.VoiceAudioKind
+import io.github.kkoshin.muse.repo.getVoiceRelativePath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
@@ -97,7 +99,7 @@ actual class SpeechProcessorManager(
                 withContext(Dispatchers.IO) {
                     logcat { "start saveAudio $text" }
                     mediaStoreHelper.saveAudio(
-                        relativePath = "${MusePathManager.getMusicRelativePath()}/$voiceId",
+                        relativePath = getVoiceRelativePath(voiceId, VoiceAudioKind.PHRASE),
                         fileName = "${text.lowercase()}$fileExtName",
                         action = {
                             writeAll(audio.content)
@@ -138,7 +140,7 @@ actual class SpeechProcessorManager(
                 val fileName = "Audio_$textHash.mp3"
                 withContext(Dispatchers.IO) {
                     mediaStoreHelper.saveAudio(
-                        relativePath = "${MusePathManager.getMusicRelativePath()}/$voiceId",
+                        relativePath = getVoiceRelativePath(voiceId, VoiceAudioKind.READING),
                         fileName = fileName,
                         action = {
                             writeAll(audio.content)
