@@ -7,7 +7,7 @@
 - 确认 `composeApp/build.gradle.kts` 中的版本配置。每次上传新的 Android 包都需使用更大的 `versionCode`；`versionName` 按发布内容决定，仅修复上架兼容性时可以保留。
 - 如果修改 `versionName`，同步 `muse/build.gradle.kts` 中的 CocoaPods 版本。
 - 在 `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` 中记录此次发布的变化；商店界面有变化时更新截图。
-- 用 `tools/design/sync-from-open-design.sh` 把最新设计稿同步到 `docs/design/`，跑 `MUSE_SCREENSHOT_DIR=build/od-compare/app ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'` 确认截图用例全部通过，并在 `docs/design/README.md` 的版本对应表补一行；设计稿随本次发布提交一起提交。
+- 更新 `docs/design/version.json`（`versionName` / `versionCode` / `tag`），用 `tools/design/sync-from-open-design.sh` 把最新设计稿同步到 `docs/design/` 并刷新版本角标，跑 `MUSE_SCREENSHOT_DIR=build/od-compare/app ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'` 确认截图用例全部通过，并在 `docs/design/README.md` 的版本对应表补一行；设计稿随本次发布提交一起提交。
 - 如果涉及数据库结构，检查 schema 版本和迁移。
 - 提交前核对 Play Console 当前的 target API 要求及应用的提交资格。
 

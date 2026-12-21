@@ -37,6 +37,14 @@ if [ -d "$SRC/assets" ]; then
   cp -R "$SRC/assets/." "$DEST/assets/"
 fi
 
+# Refresh the version link outside the phone frame (docs/design/version.json
+# holds the app version + git tag this design corresponds to).
+if command -v node >/dev/null 2>&1; then
+  node "$ROOT/tools/design/stamp-prototype.mjs" --html "$DEST/index.html" --meta "$DEST/version.json"
+else
+  echo "note: node not found, skipped the version link in docs/design/index.html" >&2
+fi
+
 echo "Synced from: $SRC"
 git -C "$ROOT" status --short -- docs/design
 git -C "$ROOT" diff --stat -- docs/design

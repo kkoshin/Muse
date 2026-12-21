@@ -12,6 +12,8 @@
 
 原型默认跟随系统浅/深色；在地址后加 `?theme=light` 或 `?theme=dark` 可强制主题（例如 https://kkoshin.github.io/Muse/design/?theme=light），不加参数时行为不变。
 
+线上原型右上角有一个版本角标（当前是 `Muse 0.2.2 (9) · git tag 0.2.2 ↗`），点开就是该版本对应的 GitHub tag / Release 页面（`https://github.com/kkoshin/Muse/releases/tag/<tag>`）。角标由 `docs/design/version.json`（`versionName`、`versionCode`、`tag`）生成，由 `tools/design/stamp-prototype.mjs` 注入在手机框之外——不属于 App 界面，也不进原型截图。GitHub Pages 只发布 `main` 的最新原型，历史版本的交互稿请到对应 tag 的仓库里取（见下）。
+
 > Open Design 自己的项目库（`~/Library/Application Support/Open Design/...`）是写设计时的工作台，**不是**长期存档；这个目录里的快照才是受版本控制的来源。
 
 ## 版本对应
@@ -23,7 +25,7 @@
 
 | App 版本 | Git tag | 设计变更 | Open Design run |
 |---|---|---|---|
-| 0.2.2 (9) | `0.2.2` 之后补入 | 初始基线：按 0.2.2 现状 1:1 复现 Projects、Editor、New project、Setting、Voices、Sound Effect、About API Key、Open Source、Processing 及 5 个弹层，浅/深色 | `b6f9acd9-6cd6-493d-b364-99d3c7cd5d80` |
+| 0.2.2 (9) | [`0.2.2`](https://github.com/kkoshin/Muse/releases/tag/0.2.2)（设计稿在该 tag 之后补入） | 初始基线：按 0.2.2 现状 1:1 复现 Projects、Editor、New project、Setting、Voices、Sound Effect、About API Key、Open Source、Processing 及 5 个弹层，浅/深色 | `b6f9acd9-6cd6-493d-b364-99d3c7cd5d80` |
 
 > 说明：基线是在 tag `0.2.2` 打完之后才入库的，所以 tag `0.2.2` 里还没有 `docs/design`；从下一个版本开始 tag 会包含对应设计稿。
 
@@ -36,7 +38,7 @@
    tools/design/sync-from-open-design.sh
    ```
 
-   脚本把项目的 `index.html`、`DESIGN.md`、`assets/` 复制到 `docs/design/`（默认读本机 Open Design 数据目录，可用 `OD_PROJECT_DIR` / `OD_DATA_DIR` / `OD_PROJECT_ID` 覆盖）。在 Claude Code 里也可以直接让它用 `open-design` MCP 拉取最新稿子。
+   脚本把项目的 `index.html`、`DESIGN.md`、`assets/` 复制到 `docs/design/`（默认读本机 Open Design 数据目录，可用 `OD_PROJECT_DIR` / `OD_DATA_DIR` / `OD_PROJECT_ID` 覆盖），并按 `docs/design/version.json` 重写线上原型的版本角标。在 Claude Code 里也可以直接让它用 `open-design` MCP 拉取最新稿子。
 3. **生成 App 截图**（Robolectric，不用装 APK）：
 
    ```bash
@@ -56,7 +58,7 @@
    - 原型画错/过时 → 回 Open Design 改原型，再走 1–4；
    - 实现偏离设计 → 改代码，并在 `muse/src/androidUnitTest/.../*ScreenshotTest.kt` 补/改用例；
    - 新增了界面或状态 → 在 `tools/design/pairs.json` 加一条对照，并在对应 `*ScreenshotTest` 里加一个用例。
-6. **更新记录**：在本文件"版本对应"表里加一行（版本、tag、改了什么、Open Design run id）；如果设计意图变了，同步更新 `DESIGN.md`（包括它的"已知偏差"清单）。
+6. **更新记录**：在 `docs/design/version.json` 更新 `versionName` / `versionCode` / `tag` 并重跑一次同步脚本刷新角标；在本文件"版本对应"表里加一行（版本、tag、改了什么、Open Design run id）；如果设计意图变了，同步更新 `DESIGN.md`（包括它的"已知偏差"清单）。
 7. **提交**：设计稿和对应代码放在同一个 PR / 同一次发布提交里。
 
 ## 已知限制

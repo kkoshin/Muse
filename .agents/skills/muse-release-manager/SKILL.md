@@ -41,9 +41,10 @@ Check if any `.sq` files in `muse/src/commonMain/sqldelight/` have changed. If s
 
 ### 5. Sync Design Snapshot
 Keep the versioned Open Design prototype in step with the release (see `docs/design/README.md`):
-- **Action**: `tools/design/sync-from-open-design.sh` to copy the latest prototype into `docs/design/`.
+- **Action**: Update `docs/design/version.json` (`versionName`, `versionCode`, `tag`) to the version being released.
+- **Action**: `tools/design/sync-from-open-design.sh` to copy the latest prototype into `docs/design/` and refresh the version link (it points at `https://github.com/kkoshin/Muse/releases/tag/<tag>`).
 - **Action**: Run the screenshot tests (`MUSE_SCREENSHOT_DIR=build/od-compare/app ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'`); update `*ScreenshotTest.kt` / `tools/design/pairs.json` when a screen or state changed.
-- **Action**: Add a row for this version to the version table in `docs/design/README.md` (version, tag, design changes, Open Design run id).
+- **Action**: Add a row for this version to the version table in `docs/design/README.md` (version, linked tag, design changes, Open Design run id).
 
 ## Workflow: Build & Verification
 

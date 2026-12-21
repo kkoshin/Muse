@@ -102,7 +102,7 @@ Intel host that means the iOS simulator can no longer be built locally.
 
 ## Design Prototype & Screenshot Tests
 
-- `docs/design/` holds the versioned Open Design prototype (`index.html`, `DESIGN.md`, font asset); GitHub Pages publishes it at `/design/`. When UI changes, keep it in sync (`tools/design/sync-from-open-design.sh`, see `docs/design/README.md`) and add a row to the version table there at release time so each tag carries its matching design.
+- `docs/design/` holds the versioned Open Design prototype (`index.html`, `DESIGN.md`, `version.json`, font asset); GitHub Pages publishes it at `/design/`. When UI changes, keep it in sync (`tools/design/sync-from-open-design.sh`, see `docs/design/README.md`) and add a row to the version table there at release time so each tag carries its matching design. `version.json` (`versionName`/`versionCode`/`tag`) drives the small "Muse X (N) · git tag X ↗" link stamped outside the phone frame (links to that tag's GitHub release page); update it before the release sync.
 - Robolectric screenshot tests live in `muse/src/androidUnitTest/.../*ScreenshotTest.kt` (all `*ScreenshotTest` classes are excluded from Release unit tests). Run them with:
 
 ```bash

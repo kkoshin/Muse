@@ -2699,5 +2699,40 @@
       else init();
     })();
   </script>
+<!-- od-version-link:start -->
+  <style>
+    /* Repository publishing chrome: links this prototype to the app version it matches.
+       Outside the phone frame, so it is not part of the app design or its screenshots. */
+    .od-version-link {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: 500 12px/1.4 Roboto, "Noto Sans", system-ui, sans-serif;
+      letter-spacing: .2px;
+      color: var(--phone-system-fg, #17181a);
+      background: var(--m-surface, #ffffff);
+      border: 1px solid color-mix(in srgb, var(--phone-system-fg, #17181a) 16%, transparent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+      text-decoration: none;
+      opacity: .88;
+      transition: opacity .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .od-version-link:hover,
+    .od-version-link:focus-visible {
+      opacity: 1;
+      color: var(--m-primary, #5D9CED);
+      border-color: var(--m-primary, #5D9CED);
+    }
+  </style>
+  <a class="od-version-link" href="https://github.com/kkoshin/Muse/releases/tag/0.2.2" target="_blank" rel="noopener"
+     title="Open the Git tag for Muse 0.2.2 (9) on GitHub"
+     aria-label="Muse 0.2.2 (9) · git tag 0.2.2 ↗ — open on GitHub">Muse 0.2.2 (9) · git tag 0.2.2 ↗</a>
+  <!-- od-version-link:end -->
 </body>
 </html>
