@@ -159,14 +159,12 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            // SettingScreenScreenshotTest launches a ComponentActivity declared by
+            // Screenshot tests launch a ComponentActivity declared by
             // compose.ui.test.manifest, which is only merged into the debug variant.
             // Keep screenshot tests on testDebugUnitTest; release unit tests skip them.
             all { test ->
                 if (test.name.contains("Release")) {
-                    test.filter.excludeTestsMatching(
-                        "io.github.kkoshin.muse.feature.setting.SettingScreenScreenshotTest"
-                    )
+                    test.filter.excludeTestsMatching("*ScreenshotTest")
                 }
             }
         }
