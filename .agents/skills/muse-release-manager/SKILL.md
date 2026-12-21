@@ -39,6 +39,12 @@ In `muse/build.gradle.kts`, ensure the `cocoapods.version` matches the semantic 
 Check if any `.sq` files in `muse/src/commonMain/sqldelight/` have changed. If so:
 - Ensure the database version in the `sqldelight` config or relevant migration code is updated.
 
+### 5. Sync Design Snapshot
+Keep the versioned Open Design prototype in step with the release (see `docs/design/README.md`):
+- **Action**: `tools/design/sync-from-open-design.sh` to copy the latest prototype into `docs/design/`.
+- **Action**: Run the screenshot tests (`MUSE_SCREENSHOT_DIR=build/od-compare/app ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'`); update `*ScreenshotTest.kt` / `tools/design/pairs.json` when a screen or state changed.
+- **Action**: Add a row for this version to the version table in `docs/design/README.md` (version, tag, design changes, Open Design run id).
+
 ## Workflow: Build & Verification
 
 Use this workflow to ensure the project is stable before tagging.
@@ -52,9 +58,9 @@ Run the Android unit tests only:
 ## Workflow: Finalize & Publish
 
 ### 1. Commit Changes
-Commit the version updates and changelog:
+Commit the version updates, changelog and design snapshot together so the release tag carries the matching design:
 ```bash
-git add composeApp/build.gradle.kts muse/build.gradle.kts fastlane/metadata/android/en-US/changelogs/
+git add composeApp/build.gradle.kts muse/build.gradle.kts fastlane/metadata/android/en-US/changelogs/ docs/design/
 git commit -m "chore(release): Prepare release version <versionName> (<code>)"
 ```
 

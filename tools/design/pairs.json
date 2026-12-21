@@ -1,0 +1,14 @@
+[
+  { "name": "dashboard", "od": "dashboard", "app": "dashboard-scripts.png", "appDark": "dashboard-scripts-dark.png" },
+  { "name": "editor-reading", "od": "editor-reading", "app": "editor-reading.png", "appDark": "editor-reading-dark.png" },
+  { "name": "editor-dictation", "od": "editor-dictation", "app": "editor-dictation.png" },
+  { "name": "script-creator-empty", "od": "script-creator-empty", "app": "script-creator-empty.png" },
+  { "name": "script-creator-text", "od": "script-creator-text", "app": "script-creator-text.png" },
+  { "name": "settings-no-key", "od": "settings-no-key", "app": "settings-api-key-not-set.png", "appDark": "settings-api-key-not-set-dark.png" },
+  { "name": "settings-with-key", "od": "settings-with-key", "app": "settings-with-key-and-voices.png" },
+  { "name": "voices", "od": "voices", "app": "voices-selected.png", "appDark": "voices-selected-dark.png" },
+  { "name": "sound-config-empty", "od": "sound-config-empty", "app": "sound-effect-empty.png" },
+  { "name": "sound-config-prompt", "od": "sound-config-prompt", "app": "sound-effect-prompt.png", "appDark": "sound-effect-prompt-dark.png" },
+  { "name": "sound-config-duration", "od": "sound-config-duration", "app": "sound-effect-duration.png" },
+  { "name": "api-key-help", "od": "api-key-help", "app": "api-key-help.png", "appDark": "api-key-help-dark.png" }
+]

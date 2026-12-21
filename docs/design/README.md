@@ -1,0 +1,66 @@
+# Muse 设计稿（Open Design 原型）
+
+这个目录是 Open Design 里做的 Muse 可交互原型的**版本化快照**，和代码一起放在 GitHub 上。
+
+- `index.html`：单文件可交互原型（内联 CSS/JS/SVG 图标，浅色/深色跟随系统），直接用浏览器打开即可；
+- `DESIGN.md`：设计规范（色彩、字阶、间距、组件、动效、文案、已知偏差）；
+- `assets/fonts/Roboto-latin.woff2`：原型使用的字体，保证截图与 Android 上的 Roboto 一致。
+
+在线查看（GitHub Pages，`docs/**` 有改动推送到 `main` 就会自动发布）：
+
+- https://kkoshin.github.io/Muse/design/
+
+原型默认跟随系统浅/深色；在地址后加 `?theme=light` 或 `?theme=dark` 可强制主题（例如 https://kkoshin.github.io/Muse/design/?theme=light），不加参数时行为不变。
+
+> Open Design 自己的项目库（`~/Library/Application Support/Open Design/...`）是写设计时的工作台，**不是**长期存档；这个目录里的快照才是受版本控制的来源。
+
+## 版本对应
+
+设计稿和代码在同一条 `main` 上演进，发布 tag 固定当时的代码 + 设计稿：
+
+- 某个 tag 对应的设计稿：`git show 0.2.2:docs/design/index.html > /tmp/design.html`，或在 GitHub 上打开 `https://github.com/kkoshin/Muse/blob/<tag>/docs/design/index.html`。
+- 发布前先同步设计稿并和 release 改动一起提交，再打 tag——这样 tag 天然包含该版本的设计稿。
+
+| App 版本 | Git tag | 设计变更 | Open Design run |
+|---|---|---|---|
+| 0.2.2 (9) | `0.2.2` 之后补入 | 初始基线：按 0.2.2 现状 1:1 复现 Projects、Editor、New project、Setting、Voices、Sound Effect、About API Key、Open Source、Processing 及 5 个弹层，浅/深色 | `b6f9acd9-6cd6-493d-b364-99d3c7cd5d80` |
+
+> 说明：基线是在 tag `0.2.2` 打完之后才入库的，所以 tag `0.2.2` 里还没有 `docs/design`；从下一个版本开始 tag 会包含对应设计稿。
+
+## 迭代流程
+
+1. **在 Open Design 里改设计**：继续用本机的 Muse 项目（项目 id `070874c2-546f-4c25-b71d-423cbc68da95`）。让 Open Design 只做增量修改（"改某个页面/某个偏差"），不要推倒重来，原型才能延续。
+2. **同步回仓库**：
+
+   ```bash
+   tools/design/sync-from-open-design.sh
+   ```
+
+   脚本把项目的 `index.html`、`DESIGN.md`、`assets/` 复制到 `docs/design/`（默认读本机 Open Design 数据目录，可用 `OD_PROJECT_DIR` / `OD_DATA_DIR` / `OD_PROJECT_ID` 覆盖）。在 Claude Code 里也可以直接让它用 `open-design` MCP 拉取最新稿子。
+3. **生成 App 截图**（Robolectric，不用装 APK）：
+
+   ```bash
+   MUSE_SCREENSHOT_DIR=build/od-compare/app \
+     ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'
+   ```
+
+4. **渲染原型并拼对照图**：
+
+   ```bash
+   node tools/design/render-prototype.mjs   # 原型各屏 -> build/od-compare/open-design/od-<场景>-<light|dark>.png
+   node tools/design/compare.mjs            # 左右对照 -> build/od-compare/side-by-side/compare-<场景>-<light|dark>.png
+   ```
+
+   两个脚本需要本机装有 Google Chrome；`puppeteer-core` 会依次从 `PUPPETEER_CORE_DIR`、仓库 `node_modules`、Open Design App 包里查找。`build/` 不进 git。
+5. **处理对照结果**：
+   - 原型画错/过时 → 回 Open Design 改原型，再走 1–4；
+   - 实现偏离设计 → 改代码，并在 `muse/src/androidUnitTest/.../*ScreenshotTest.kt` 补/改用例；
+   - 新增了界面或状态 → 在 `tools/design/pairs.json` 加一条对照，并在对应 `*ScreenshotTest` 里加一个用例。
+6. **更新记录**：在本文件"版本对应"表里加一行（版本、tag、改了什么、Open Design run id）；如果设计意图变了，同步更新 `DESIGN.md`（包括它的"已知偏差"清单）。
+7. **提交**：设计稿和对应代码放在同一个 PR / 同一次发布提交里。
+
+## 已知限制
+
+- `render-prototype.mjs` 里的点击路径依赖原型当前的元素 id（`#fab-new`、`#sound-prompt`、`[data-tab="Dictation"]` 等）；原型大改后如果某一步被跳过（脚本会打印 `warn: skipped`），按新标记更新选择器即可。
+- Robolectric 截图没有系统状态栏，也不绘制 elevation 阴影，和原型设备壳对比时这两点不算差异（详见 `DESIGN.md` 与对照结论）。
+- 原型尚未覆盖的界面状态（弹层、Processing、Open Source 等）目前只有原型侧截图，App 侧用例待补。

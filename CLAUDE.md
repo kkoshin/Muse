@@ -100,6 +100,17 @@ Intel host that means the iOS simulator can no longer be built locally.
 - Fake/mock dependencies via manual implementations (see `FakeAudioIsolationProcessor` pattern)
 - Prefer `Result<T>` return types for error handling in processor interfaces
 
+## Design Prototype & Screenshot Tests
+
+- `docs/design/` holds the versioned Open Design prototype (`index.html`, `DESIGN.md`, font asset); GitHub Pages publishes it at `/design/`. When UI changes, keep it in sync (`tools/design/sync-from-open-design.sh`, see `docs/design/README.md`) and add a row to the version table there at release time so each tag carries its matching design.
+- Robolectric screenshot tests live in `muse/src/androidUnitTest/.../*ScreenshotTest.kt` (all `*ScreenshotTest` classes are excluded from Release unit tests). Run them with:
+
+```bash
+MUSE_SCREENSHOT_DIR=build/od-compare/app ./gradlew :muse:testDebugUnitTest --tests '*ScreenshotTest*'
+```
+
+- `tools/design/` has the design-loop scripts: `render-prototype.mjs` (headless Chrome drives `docs/design/index.html` and screenshots each scenario in light/dark), `compare.mjs` + `pairs.json` (side-by-side prototype vs app screenshots in `build/od-compare/side-by-side/`).
+
 ## Release Process
 
 Version is controlled in `composeApp/build.gradle.kts` (`setUpStableVersion`). The CocoaPods version in `muse/build.gradle.kts` must match. Changelogs go in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The CI workflow (`.github/workflows/package.yml`) builds and signs release APKs on tag push.

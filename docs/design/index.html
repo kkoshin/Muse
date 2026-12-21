@@ -1,0 +1,2703 @@
+<!doctype html>
+<!--
+  Open Design · OD Next handheld shell — Android (centered punch-hole camera, right-side volume and power keys).
+  Presentation shell for a phone-app prototype: keep the handset markup and
+  CSS, put the product inside the APP CONTENT slot (`.phone-content`). The
+  shell sets no typography, palette, spacing, or navigation for the app.
+  Derived from the Open Design mobile-app template (Apache-2.0).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Muse · μ's — Prototype</title>
+  <script>
+    (function () {
+      var m = /[?&]theme=(light|dark)(?:&|#|$)/.exec(window.location.search);
+      if (m) document.documentElement.setAttribute('data-theme', m[1]);
+    })();
+  </script>
+  <style>
+    /* Native hidden remains authoritative over component flex/grid styles. */
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+    :root {
+      --phone-screen-width: 412px;
+      --phone-screen-height: 915px;
+      --phone-bezel: 10px;
+      --phone-outer-radius: 46px;
+      --phone-screen-radius: 38px;
+      --phone-safe-top: 52px;
+      --phone-safe-bottom: 28px;
+      --phone-system-fg: #17181a;
+      --phone-screen-bg: #f6f7f9;
+      --phone-stage-bg: #e8eaee;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background:
+        radial-gradient(circle at 50% 14%, rgba(255,255,255,.95), transparent 36%),
+        var(--phone-stage-bg, #e8eaee);
+      color: #191a1d;
+      font-family: Roboto, "Noto Sans", system-ui, sans-serif;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: calc(var(--phone-screen-width, 412px) + var(--phone-bezel, 10px) * 2);
+      height: calc(var(--phone-screen-height, 915px) + var(--phone-bezel, 10px) * 2);
+      padding: var(--phone-bezel, 10px);
+      border-radius: var(--phone-outer-radius, 46px);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.2), transparent 18%),
+        linear-gradient(155deg, #414348 0%, #23252a 44%, #0c0d10 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.13),
+        inset 0 0 0 2px rgba(0,0,0,.84),
+        0 34px 72px -22px rgba(8,10,14,.56),
+        0 11px 25px -10px rgba(8,10,14,.34);
+      isolation: isolate;
+    }
+
+    .phone-frame::before,
+    .phone-frame::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 92px;
+      bottom: 92px;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,.14) 18%, transparent 32%, transparent 72%, rgba(255,255,255,.07) 88%, transparent);
+    }
+    .phone-frame::before { left: 0; }
+    .phone-frame::after { right: 0; }
+
+    .hardware-button {
+      position: absolute;
+      right: -3px;
+      width: 4px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #08090b, #2d3036 62%, #08090b);
+      box-shadow: inset 0 1px rgba(255,255,255,.1);
+    }
+    .hardware-button.volume { top: 205px; height: 92px; }
+    .hardware-button.power { top: 322px; height: 70px; background: linear-gradient(90deg, #08090b, #3c424c 62%, #08090b); }
+
+    .phone-screen {
+      position: relative;
+      width: var(--phone-screen-width, 412px);
+      height: var(--phone-screen-height, 915px);
+      overflow: hidden;
+      border-radius: var(--phone-screen-radius, 38px);
+      background: var(--phone-screen-bg, #f6f7f9);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+
+    .phone-content {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-top: var(--phone-safe-top, 52px);
+      padding-bottom: var(--phone-safe-bottom, 28px);
+      background: var(--phone-screen-bg, #f6f7f9);
+    }
+    .phone-content::-webkit-scrollbar { display: none; }
+
+    .punch-hole {
+      position: absolute;
+      z-index: 20;
+      top: 14px;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #283343 0 10%, #090b0f 30%, #000 72%);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.08), inset 0 0 3px #000;
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: absolute;
+      z-index: 15;
+      inset: 0 0 auto;
+      height: var(--phone-safe-top, 52px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+      align-items: start;
+      padding: 14px 19px 0;
+      color: var(--phone-system-fg, #17181a);
+      pointer-events: none;
+    }
+    .status-time {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+      height: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: .01em;
+    }
+    .status-cutout-zone { width: 64px; }
+    .status-icons {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      height: 16px;
+      gap: 5px;
+    }
+    .status-icons svg { display: block; flex: none; fill: currentColor; }
+    .status-icons .wifi { width: 15px; height: 12px; }
+    .status-icons .cellular { width: 14px; height: 12px; }
+    .status-icons .battery { width: 9px; height: 14px; }
+
+    .gesture-indicator {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 8px;
+      width: 108px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 99px;
+      background: var(--phone-system-fg, #17181a);
+      opacity: .86;
+      pointer-events: none;
+    }
+
+    /* Preview-only content. Replace it without inheriting the style. */
+    .sample-app { min-height: 100%; padding: 18px 20px 34px; background: #f6f7f9; }
+    .sample-app .eyebrow { margin: 0 0 6px; color: #686c74; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+    .sample-app h1 { margin: 0; font-size: 30px; line-height: 1.12; letter-spacing: -.025em; }
+    .sample-app p { margin: 10px 0 25px; color: #656972; line-height: 1.5; }
+    .sample-card { padding: 18px; border: 1px solid #e0e3e8; border-radius: 17px; background: #fff; box-shadow: 0 7px 20px rgba(20,24,32,.055); }
+    .sample-card + .sample-card { margin-top: 12px; }
+
+    /* Presentation scaling: keep the whole handset visible on short viewports. */
+    @media (max-height: 998px) { .phone-frame { zoom: 0.9; } }
+    @media (max-height: 904px) { .phone-frame { zoom: 0.82; } }
+    @media (max-height: 829px) { .phone-frame { zoom: 0.74; } }
+    @media (max-height: 754px) { .phone-frame { zoom: 0.66; } }
+    /* Narrow viewports: the handset chrome collapses and the screen fills the
+       viewport, so the app behaves like a real phone page instead of
+       scrolling sideways. */
+    @media (max-width: 480px) {
+      body { padding: 0; display: block; }
+      .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+      .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+      .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+    }
+  </style>
+  <style id="muse-styles">
+    /* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+       Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+       Native hidden and closed-dialog states take precedence over component display rules. */
+    @layer od-layout {
+      [hidden]:not([hidden="until-found" i]) { display: none !important; }
+      dialog:not([open]) { display: none !important; }
+
+      :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+      /* containers */
+      .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+      .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+      .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+      .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+      .od-fill    { flex: 1 1 0; min-width: 0; }
+      .od-fixed   { flex: none; }
+      .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+      /* stacked information: each piece is its own line — never sibling inline spans */
+      .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+      :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+      .od-tile { display: grid; grid-template-rows: auto 1fr; }
+      :where(.od-tile) > :where(*) { display: block; }
+
+      /* media keeps its intrinsic ratio by default; never a distorted or cropped
+         cover by accident. height:auto lets the ratio win over an <img height="…">
+         attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+         AND add .od-media-cover together (per the core rule, only where a crop is
+         deliberate — tile thumbs, decorative fills — never on full-frame content). */
+      .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+      .od-media-cover { object-fit: cover; }
+
+      /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+      .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+      /* data text only — authored copy is rewritten to its budget instead */
+      .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+      .od-clamp-2 { -webkit-line-clamp: 2; }
+      .od-clamp-3 { -webkit-line-clamp: 3; }
+      .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+      .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+      .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+      /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+      .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+      .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+      /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+      .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+                 padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+      .od-rail::-webkit-scrollbar { display: none; }
+      :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+      :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+      .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+      .od-touch  { min-width: 44px; min-height: 44px; }
+    }
+    :root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+    /* /OD-LAYOUT-PRIMITIVES v1 */
+
+    /* ─────────────────────────────────────────────────────────────────────
+       Muse product tokens (kept in their own :root blocks, separate from the
+       shell's --phone-* declarations). Values mirror Compose Material 2
+       lightColors(primary = #5D9CED) / darkColors() from AppTheme.kt.
+       ───────────────────────────────────────────────────────────────────── */
+    @font-face {
+      font-family: 'Roboto';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('assets/fonts/Roboto-latin.woff2') format('woff2');
+    }
+
+    /* Shell display vars only: the real app draws its status-bar strip with the theme surface colour. */
+    :root {
+      --phone-screen-bg: #FFFFFF;
+    }
+
+    :root {
+      --m-primary: #5D9CED;
+      --m-on-primary: #FFFFFF;
+      --m-primary-variant: #3700B3;
+      --m-secondary: #03DAC6;
+      --m-secondary-variant: #018786;
+      --m-background: #FFFFFF;
+      --m-on-background: #000000;
+      --m-surface: #FFFFFF;
+      --m-on-surface: #000000;
+      --m-error: #B00020;
+      --m-on-error: #FFFFFF;
+
+      --m-on-background-87: rgba(0, 0, 0, .87);
+      --m-on-surface-87: rgba(0, 0, 0, .87);
+      --m-on-surface-70: rgba(0, 0, 0, .70);
+      --m-on-surface-65: rgba(0, 0, 0, .65);
+      --m-on-surface-60: rgba(0, 0, 0, .60);
+      --m-on-surface-55: rgba(0, 0, 0, .55);
+      --m-on-surface-52: rgba(0, 0, 0, .52);
+      --m-on-surface-50: rgba(0, 0, 0, .50);
+      --m-on-surface-38: rgba(0, 0, 0, .38);
+      --m-on-surface-35: rgba(0, 0, 0, .35);
+      --m-on-surface-12: rgba(0, 0, 0, .12);
+      --m-on-background-50: rgba(0, 0, 0, .50);
+      --m-on-background-20: rgba(0, 0, 0, .20);
+      --m-primary-8: rgba(93, 156, 237, .08);
+      --m-primary-10: rgba(93, 156, 237, .10);
+      --m-primary-12: rgba(93, 156, 237, .12);
+      --m-error-50: rgba(176, 0, 32, .50);
+      --m-secondary-50: rgba(3, 218, 198, .50);
+      --m-scrim: rgba(0, 0, 0, .40);
+      --m-dialog-scrim: rgba(0, 0, 0, .60);
+      --m-sticky-bg: #EDEDED;
+      --m-summary-fg: rgba(64, 64, 64, .70);
+      --m-switch-track-off: rgba(0, 0, 0, .25);
+      --m-switch-thumb-off: #FAFAFA;
+      --m-slider-inactive: rgba(0, 0, 0, .24);
+      --m-slider-disabled: rgba(0, 0, 0, .26);
+      --m-focus: #0B3D7A;
+
+      --m-shadow-appbar: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14), 0 1px 10px 0 rgba(0,0,0,.12);
+      --m-shadow-fab: 0 3px 5px -1px rgba(0,0,0,.2), 0 6px 10px 0 rgba(0,0,0,.14), 0 1px 18px 0 rgba(0,0,0,.12);
+      --m-shadow-button: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
+      --m-shadow-sheet: 0 -1px 3px rgba(0,0,0,.12), 0 -3px 8px rgba(0,0,0,.10);
+      --m-shadow-dialog: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --phone-system-fg: #F5F5F5;
+        --phone-screen-bg: #121212;
+        --phone-stage-bg: #0d0e11;
+      }
+      :root:not([data-theme="light"]) {
+        --m-primary: #BB86FC;
+        --m-on-primary: #000000;
+        --m-primary-variant: #3700B3;
+        --m-secondary: #03DAC6;
+        --m-secondary-variant: #03DAC6;
+        --m-background: #121212;
+        --m-on-background: #FFFFFF;
+        --m-surface: #121212;
+        --m-on-surface: #FFFFFF;
+        --m-error: #CF6679;
+        --m-on-error: #000000;
+
+        --m-on-background-87: rgba(255, 255, 255, .87);
+        --m-on-surface-87: rgba(255, 255, 255, .87);
+        --m-on-surface-70: rgba(255, 255, 255, .70);
+        --m-on-surface-65: rgba(255, 255, 255, .65);
+        --m-on-surface-60: rgba(255, 255, 255, .60);
+        --m-on-surface-55: rgba(255, 255, 255, .55);
+        --m-on-surface-52: rgba(255, 255, 255, .52);
+        --m-on-surface-50: rgba(255, 255, 255, .50);
+        --m-on-surface-38: rgba(255, 255, 255, .38);
+        --m-on-surface-35: rgba(255, 255, 255, .35);
+        --m-on-surface-12: rgba(255, 255, 255, .12);
+        --m-on-background-50: rgba(255, 255, 255, .50);
+        --m-on-background-20: rgba(255, 255, 255, .20);
+        --m-primary-8: rgba(187, 134, 252, .08);
+        --m-primary-10: rgba(187, 134, 252, .10);
+        --m-primary-12: rgba(187, 134, 252, .12);
+        --m-error-50: rgba(207, 102, 121, .50);
+        --m-secondary-50: rgba(3, 218, 198, .50);
+        --m-scrim: rgba(0, 0, 0, .40);
+        --m-dialog-scrim: rgba(0, 0, 0, .60);
+        --m-sticky-bg: #444444;
+        --m-summary-fg: rgba(211, 211, 211, .70);
+        --m-switch-track-off: rgba(255, 255, 255, .30);
+        --m-switch-thumb-off: #BDBDBD;
+        --m-slider-inactive: rgba(255, 255, 255, .24);
+        --m-slider-disabled: rgba(255, 255, 255, .26);
+        --m-focus: #FFFFFF;
+        --m-shadow-appbar: 0 2px 4px -1px rgba(0,0,0,.4), 0 4px 5px 0 rgba(0,0,0,.3), 0 1px 10px 0 rgba(0,0,0,.25);
+        --m-shadow-fab: 0 3px 5px -1px rgba(0,0,0,.4), 0 6px 10px 0 rgba(0,0,0,.3), 0 1px 18px 0 rgba(0,0,0,.25);
+        --m-shadow-button: 0 3px 1px -2px rgba(0,0,0,.4), 0 2px 2px 0 rgba(0,0,0,.3), 0 1px 5px 0 rgba(0,0,0,.25);
+        --m-shadow-sheet: 0 -1px 3px rgba(0,0,0,.4), 0 -3px 8px rgba(0,0,0,.3);
+        --m-shadow-dialog: 0 11px 15px -7px rgba(0,0,0,.5), 0 24px 38px 3px rgba(0,0,0,.4), 0 9px 46px 8px rgba(0,0,0,.35);
+      }
+    }
+    /* Explicit override: append ?theme=light or ?theme=dark to the URL.
+       Without the parameter the theme keeps following the system (prefers-color-scheme). */
+    :root[data-theme="dark"] {
+        --phone-system-fg: #F5F5F5;
+        --phone-screen-bg: #121212;
+        --phone-stage-bg: #0d0e11;
+    }
+    :root[data-theme="dark"] {
+        --m-primary: #BB86FC;
+        --m-on-primary: #000000;
+        --m-primary-variant: #3700B3;
+        --m-secondary: #03DAC6;
+        --m-secondary-variant: #03DAC6;
+        --m-background: #121212;
+        --m-on-background: #FFFFFF;
+        --m-surface: #121212;
+        --m-on-surface: #FFFFFF;
+        --m-error: #CF6679;
+        --m-on-error: #000000;
+
+        --m-on-background-87: rgba(255, 255, 255, .87);
+        --m-on-surface-87: rgba(255, 255, 255, .87);
+        --m-on-surface-70: rgba(255, 255, 255, .70);
+        --m-on-surface-65: rgba(255, 255, 255, .65);
+        --m-on-surface-60: rgba(255, 255, 255, .60);
+        --m-on-surface-55: rgba(255, 255, 255, .55);
+        --m-on-surface-52: rgba(255, 255, 255, .52);
+        --m-on-surface-50: rgba(255, 255, 255, .50);
+        --m-on-surface-38: rgba(255, 255, 255, .38);
+        --m-on-surface-35: rgba(255, 255, 255, .35);
+        --m-on-surface-12: rgba(255, 255, 255, .12);
+        --m-on-background-50: rgba(255, 255, 255, .50);
+        --m-on-background-20: rgba(255, 255, 255, .20);
+        --m-primary-8: rgba(187, 134, 252, .08);
+        --m-primary-10: rgba(187, 134, 252, .10);
+        --m-primary-12: rgba(187, 134, 252, .12);
+        --m-error-50: rgba(207, 102, 121, .50);
+        --m-secondary-50: rgba(3, 218, 198, .50);
+        --m-scrim: rgba(0, 0, 0, .40);
+        --m-dialog-scrim: rgba(0, 0, 0, .60);
+        --m-sticky-bg: #444444;
+        --m-summary-fg: rgba(211, 211, 211, .70);
+        --m-switch-track-off: rgba(255, 255, 255, .30);
+        --m-switch-thumb-off: #BDBDBD;
+        --m-slider-inactive: rgba(255, 255, 255, .24);
+        --m-slider-disabled: rgba(255, 255, 255, .26);
+        --m-focus: #FFFFFF;
+        --m-shadow-appbar: 0 2px 4px -1px rgba(0,0,0,.4), 0 4px 5px 0 rgba(0,0,0,.3), 0 1px 10px 0 rgba(0,0,0,.25);
+        --m-shadow-fab: 0 3px 5px -1px rgba(0,0,0,.4), 0 6px 10px 0 rgba(0,0,0,.3), 0 1px 18px 0 rgba(0,0,0,.25);
+        --m-shadow-button: 0 3px 1px -2px rgba(0,0,0,.4), 0 2px 2px 0 rgba(0,0,0,.3), 0 1px 5px 0 rgba(0,0,0,.25);
+        --m-shadow-sheet: 0 -1px 3px rgba(0,0,0,.4), 0 -3px 8px rgba(0,0,0,.3);
+        --m-shadow-dialog: 0 11px 15px -7px rgba(0,0,0,.5), 0 24px 38px 3px rgba(0,0,0,.4), 0 9px 46px 8px rgba(0,0,0,.35);
+    }
+
+    /* The shell lets .phone-content scroll; the app manages its own scroll regions. */
+    .phone-content { display: flex; flex-direction: column; overflow: hidden; }
+
+    .muse-app {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--m-background);
+      color: var(--m-on-surface-87);
+      font-family: 'Roboto', "Noto Sans", system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.45;
+      letter-spacing: .5px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    .muse-app *, .muse-app *::before, .muse-app *::after { box-sizing: border-box; }
+    .muse-app button { -webkit-tap-highlight-color: transparent; }
+
+    /* Material 2 type scale (default Typography, Roboto) */
+    .t-h4 { font-size: 34px; font-weight: 400; line-height: 1.2; letter-spacing: .25px; }
+    .t-h5 { font-size: 24px; font-weight: 400; line-height: 1.3; letter-spacing: 0; }
+    .t-h6 { font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: .15px; }
+    .t-subtitle1 { font-size: 16px; font-weight: 400; line-height: 1.4; letter-spacing: .15px; }
+    .t-body1 { font-size: 16px; font-weight: 400; line-height: 1.45; letter-spacing: .5px; }
+    .t-body2 { font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: .25px; }
+    .t-button { font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: 1.25px; }
+    .t-caption { font-size: 12px; font-weight: 400; line-height: 1.35; letter-spacing: .4px; }
+    .t-overline { font-size: 10px; font-weight: 400; line-height: 1.3; letter-spacing: 1.5px; }
+
+    .c-primary { color: var(--m-primary); }
+    .c-on-surface { color: var(--m-on-surface); }
+    .c-on-surface-50 { color: var(--m-on-surface-50); }
+    .c-on-surface-60 { color: var(--m-on-surface-60); }
+
+    .od-icon { fill: currentColor; vertical-align: middle; }
+    .ic-16 { --od-icon-size: 16px; }
+    .ic-20 { --od-icon-size: 20px; }
+    .ic-24 { --od-icon-size: 24px; }
+    .ic-40 { --od-icon-size: 40px; }
+    .ic-48 { --od-icon-size: 48px; }
+    .ic-112 { --od-icon-size: 112px; }
+
+    .muse-app :is(button, input, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--m-focus);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .muse-app *, .muse-app *::before, .muse-app *::after {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+      }
+      .muse-app .spinner { animation-duration: 3s !important; }
+    }
+
+    /* ── Screen scaffold ─────────────────────────────────────────────── */
+    .screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      background: var(--m-background);
+      overflow: hidden;
+    }
+    .top-app-bar {
+      flex: none; height: 56px;
+      display: flex; align-items: center;
+      padding: 0 4px 0 16px;
+      background: var(--m-surface);
+      color: var(--m-on-surface-87);
+      box-shadow: var(--m-shadow-appbar);
+      position: relative; z-index: 3;
+    }
+    .top-app-bar.has-nav { padding-left: 4px; }
+    .top-app-bar.flat { box-shadow: none; }
+    .top-app-bar .title {
+      flex: 1 1 auto; min-width: 0; margin: 0;
+      font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: .15px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .scaffold-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .scroll-area {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    /* ── Shared controls ─────────────────────────────────────────────── */
+    .icon-btn {
+      width: 48px; height: 48px; flex: none; padding: 0; border: 0; border-radius: 50%;
+      display: grid; place-items: center;
+      background: transparent; color: inherit; cursor: pointer; position: relative;
+      transition: background-color .15s ease;
+    }
+    .icon-btn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .icon-btn:active:not(:disabled) { background: color-mix(in srgb, currentColor 16%, transparent); }
+    .icon-btn:disabled { color: var(--m-on-surface-38); cursor: default; }
+    .icon-btn.active { color: var(--m-primary); }
+
+    .btn {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 36px; padding: 0 16px; border: 0; border-radius: 4px;
+      background: var(--m-primary); color: var(--m-on-primary);
+      font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: 1.25px;
+      white-space: nowrap; cursor: pointer; user-select: none;
+      box-shadow: var(--m-shadow-button);
+      transition: box-shadow .15s ease, background-color .15s ease;
+    }
+    .btn::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+    .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--m-primary) 92%, #000); }
+    .btn:disabled { background: var(--m-on-surface-12); color: var(--m-on-surface-38); box-shadow: none; cursor: default; }
+    .btn.outlined { background: transparent; color: var(--m-primary); border: 1px solid var(--m-on-surface-12); box-shadow: none; }
+    .btn.outlined:hover:not(:disabled) { background: var(--m-primary-8); }
+    .btn.outlined:disabled { background: transparent; color: var(--m-on-surface-38); border-color: var(--m-on-surface-12); }
+    .btn.text { background: transparent; color: var(--m-primary); box-shadow: none; padding: 0 8px; min-width: 64px; }
+    .btn.text:hover:not(:disabled) { background: var(--m-primary-8); }
+    .btn.text.muted { color: var(--m-on-surface-38); }
+    .btn.pill { border-radius: 999px; }
+    .btn.r8 { border-radius: 8px; }
+    .btn.r12 { border-radius: 12px; }
+    .btn.block { display: flex; width: 100%; }
+
+    .fab {
+      position: relative; width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0;
+      display: grid; place-items: center;
+      background: var(--m-primary); color: var(--m-on-primary);
+      box-shadow: var(--m-shadow-fab); cursor: pointer;
+    }
+    .fab::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; }
+    .fab.small { width: 40px; height: 40px; }
+    .fab.surface { background: var(--m-background); color: var(--m-on-background-87); }
+    .fab.extended {
+      width: auto; height: 56px; border-radius: 16px;
+      display: inline-flex; align-items: center; gap: 8px; padding: 0 16px;
+      font-family: inherit; font-size: 16px; font-weight: 400; letter-spacing: .5px; line-height: 1.2;
+    }
+    .fab-stack {
+      position: absolute; right: 16px; bottom: 16px; z-index: 4;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+
+    /* ── Dashboard / projects ────────────────────────────────────────── */
+    .script-list {
+      display: flex; flex-direction: column-reverse;
+      padding: 8px 0 56px;
+    }
+    .swipe-row { position: relative; flex: none; overflow: hidden; }
+    .swipe-bg {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; padding: 0 12px;
+      background: var(--m-error-50); color: var(--m-on-error);
+    }
+    .swipe-bg[data-dir="start"] { justify-content: flex-start; }
+    .swipe-bg[data-dir="end"] { justify-content: flex-end; }
+    .swipe-bg .od-icon { transform: scale(.8); }
+    .script-row {
+      position: relative; width: 100%;
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 16px; border: 0;
+      background: var(--m-background); color: var(--m-on-surface-87);
+      font-family: inherit; text-align: left; cursor: pointer;
+      touch-action: pan-y;
+    }
+    .script-row:hover { background: color-mix(in srgb, var(--m-on-surface) 4%, var(--m-background)); }
+    .script-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .script-title { color: var(--m-on-surface-87); overflow-wrap: anywhere; }
+    .script-time { color: var(--m-on-surface-50); }
+
+    .empty-state {
+      min-height: 100%; padding: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .empty-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .empty-inline { display: inline-flex; align-items: center; vertical-align: -5px; margin: 0 1px; color: var(--m-on-surface-87); }
+
+    /* ── Editor ──────────────────────────────────────────────────────── */
+    .top-area { flex: none; position: relative; z-index: 3; box-shadow: var(--m-shadow-appbar); }
+    .top-area .top-app-bar { box-shadow: none; }
+    .tab-row { position: relative; display: flex; height: 48px; background: var(--m-surface); }
+    .tab {
+      flex: 1 1 0; height: 48px; padding: 0; border: 0; background: transparent;
+      font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: .1px; line-height: 1.2;
+      color: var(--m-on-surface-52); cursor: pointer; position: relative;
+    }
+    .tab.selected { color: var(--m-on-surface-87); }
+    .tab-indicator {
+      position: absolute; left: 0; bottom: 0; width: 50%; height: 2px;
+      background: var(--m-on-background);
+      transition: transform 250ms cubic-bezier(.4, 0, .2, 1);
+    }
+    .editor-text { margin: 0; padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .phrase-flow { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 16px; align-content: flex-start; }
+    #editor-export-fab { position: absolute; right: 16px; bottom: 16px; z-index: 4; }
+
+    /* ── Processing / result states ──────────────────────────────────── */
+    .proc-root { height: 100%; overflow-y: auto; scrollbar-width: none; }
+    .proc-root::-webkit-scrollbar { display: none; }
+    .proc-col {
+      display: flex; flex-direction: column; align-items: center;
+      width: 100%; padding-top: 64px; gap: 64px;
+    }
+    .spinner { width: 112px; height: 112px; flex: none; color: var(--m-primary); animation: spin 1.4s linear infinite; }
+    .proc-text-wrap { padding: 0 16px; text-align: center; }
+    .proc-label { color: var(--m-on-surface-87); }
+    .proc-actions { width: 100%; padding: 0 60px; display: flex; flex-direction: column; gap: 8px; }
+    .proc-hero-icon { color: var(--m-on-background-50); }
+    .proc-fail-text { width: 100%; padding: 0 32px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .proc-err-detail {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6;
+      overflow: hidden; overflow-wrap: anywhere;
+    }
+    .proc-retry { width: 100%; padding: 0 60px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Settings ────────────────────────────────────────────────────── */
+    .pref-category { padding: 12px 16px 8px; }
+    .pref-row {
+      display: flex; align-items: center; gap: 16px;
+      width: 100%; min-height: 56px; padding: 12px 16px;
+      border: 0; background: transparent; color: var(--m-on-surface-87);
+      font-family: inherit; text-align: left; cursor: pointer;
+      transition: background-color 600ms linear;
+    }
+    .pref-row.static { cursor: default; }
+    .pref-row:not(.static):hover { background: color-mix(in srgb, var(--m-on-surface) 4%, transparent); }
+    .pref-row:disabled { cursor: default; color: var(--m-on-surface-38); }
+    .pref-row:disabled .pref-summary { color: var(--m-on-surface-38); }
+    .pref-row.highlight { background: var(--m-primary-10); }
+    .pref-icon { display: inline-flex; flex: none; color: inherit; }
+    .pref-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pref-title { font-size: 16px; font-weight: 400; line-height: 1.45; letter-spacing: .5px; }
+    .pref-summary { font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: .25px; color: var(--m-summary-fg); overflow-wrap: anywhere; }
+    .pref-widget { flex: none; display: inline-flex; margin-right: -8px; }
+
+    /* ── Voice picker ────────────────────────────────────────────────── */
+    .sticky-header {
+      position: sticky; top: 0; z-index: 2;
+      padding: 12px 16px;
+      background: var(--m-sticky-bg); color: var(--m-on-surface-87);
+    }
+    .voice-item { display: flex; align-items: center; min-height: 72px; background: var(--m-background); }
+    .voice-item .list-item {
+      flex: 1 1 auto; min-width: 0; min-height: 72px;
+      display: flex; align-items: center; gap: 16px;
+      padding: 8px 0 8px 16px; border: 0; background: transparent;
+      color: var(--m-on-surface-87); font-family: inherit; text-align: left; cursor: pointer;
+    }
+    .voice-item .list-item:hover { background: color-mix(in srgb, var(--m-on-surface) 4%, transparent); }
+    .voice-meta { color: var(--m-on-surface-60); }
+    .checkbox-hit { flex: none; width: 48px; height: 48px; margin-right: 4px; display: grid; place-items: center; cursor: pointer; position: relative; }
+    .m-checkbox {
+      appearance: none; -webkit-appearance: none; margin: 0; padding: 0;
+      width: 18px; height: 18px; border: 2px solid var(--m-on-surface-70); border-radius: 2px;
+      background: transparent; cursor: pointer; position: relative;
+    }
+    .m-checkbox:checked {
+      background-color: var(--m-secondary);
+      border-color: var(--m-secondary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5 10-10' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 12px 12px;
+    }
+    .voice-preview-bar {
+      flex: none; display: flex; align-items: center;
+      padding: 8px 0;
+      background: var(--m-secondary); color: var(--m-on-background-87);
+      border-radius: 16px 16px 0 0;
+      animation: slideUp 220ms ease-out;
+    }
+    .preview-flag { margin-left: 16px; }
+    .preview-info { flex: 1 1 auto; min-width: 0; margin-left: 8px; display: flex; flex-direction: column; }
+    .preview-name { color: var(--m-on-background-87); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .preview-meta { color: var(--m-on-background-87); opacity: .87; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .play-btn { position: relative; }
+    .play-ring { width: 24px; height: 24px; display: block; transform: rotate(-90deg); }
+    .play-ring circle { fill: none; stroke-width: 2; }
+    .play-track { stroke: var(--m-on-background-20); }
+    .play-arc { stroke: var(--m-on-surface); stroke-linecap: butt; }
+    .play-glyph { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; color: var(--m-on-surface); }
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ── Sound Effect config ─────────────────────────────────────────── */
+    .sound-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--m-on-surface-12); }
+    .sound-input-card { position: relative; flex: 1 1 auto; min-height: 120px; background: var(--m-surface); border-radius: 0 0 16px 16px; overflow: hidden; }
+    #sound-prompt {
+      display: block; width: 100%; height: 100%; padding: 16px; border: 0; outline: none; resize: none;
+      background: transparent; color: var(--m-on-surface);
+      font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: .15px;
+    }
+    .sound-placeholder { position: absolute; inset: 0; padding: 16px; pointer-events: none; display: flex; flex-direction: column; gap: 24px; }
+    .sound-placeholder .t-subtitle1 { color: var(--m-on-surface-50); }
+    .sound-placeholder .btn { pointer-events: auto; align-self: flex-start; }
+    .sound-bottom { flex: none; padding: 12px 0; }
+    .sound-menu-row { display: flex; align-items: center; padding: 0 16px; }
+    .sound-config-btn { width: 48px; height: 48px; border-radius: 50%; color: var(--m-on-surface-87); }
+    .sound-config-btn.selected { color: var(--m-primary); }
+    .sound-config-inner { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .7; line-height: 1; }
+    .sound-panel { padding: 0 8px; display: flex; flex-direction: column; animation: fadeExpand 200ms ease-out; }
+    .sound-panel-title { padding: 0 8px; margin: 0; }
+    @keyframes fadeExpand { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    .sound-handle-row { padding: 0 8px; }
+    .slider-box { position: relative; }
+    .slider-labels { display: flex; align-items: center; padding: 0 8px; }
+    .slider-labels .od-fill { flex: 1 1 auto; }
+
+    /* Material 2 slider (Chromium / WebKit) */
+    .m-slider {
+      -webkit-appearance: none; appearance: none;
+      display: block; width: 100%; height: 48px; margin: 0; padding: 0;
+      background: transparent; cursor: pointer; --pct: 50%;
+    }
+    .m-slider:disabled { cursor: default; }
+    .m-slider::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 2px;
+      background: linear-gradient(to right, var(--m-primary) 0 var(--pct), var(--m-slider-inactive) var(--pct) 100%);
+    }
+    .m-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; margin-top: -8px; border: 0; border-radius: 50%;
+      background: var(--m-primary);
+    }
+    .m-slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--m-slider-inactive); }
+    .m-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--m-primary); }
+    .m-slider::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--m-primary); }
+    .m-slider:disabled::-webkit-slider-runnable-track { background: var(--m-slider-disabled); }
+    .m-slider:disabled::-webkit-slider-thumb { background: var(--m-slider-disabled); }
+    .m-slider:disabled::-moz-range-track,
+    .m-slider:disabled::-moz-range-progress { background: var(--m-slider-disabled); }
+    .m-slider:disabled::-moz-range-thumb { background: var(--m-slider-disabled); }
+    .slider-value { min-width: 40px; white-space: nowrap; }
+
+    /* Material 2 switch */
+    .m-switch {
+      -webkit-appearance: none; appearance: none; flex: none;
+      width: 34px; height: 14px; margin: 10px 8px 10px 0; padding: 0;
+      border-radius: 7px; border: 0; background: var(--m-switch-track-off);
+      position: relative; cursor: pointer; outline-offset: 6px !important;
+      transition: background-color .15s ease;
+    }
+    .m-switch::after {
+      content: ""; position: absolute; top: 50%; left: -2px;
+      width: 20px; height: 20px; border-radius: 50%;
+      transform: translate(0, -50%);
+      background: var(--m-switch-thumb-off);
+      box-shadow: 0 1px 3px rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.2);
+      transition: transform .15s ease, background-color .15s ease;
+    }
+    .m-switch:checked { background: var(--m-secondary-50); }
+    .m-switch:checked::after { transform: translate(16px, -50%); background: var(--m-primary); }
+
+    /* ── API Key help ────────────────────────────────────────────────── */
+    .help-scroll { padding: 0 16px; }
+    .help-card {
+      background: var(--m-surface); border-radius: 12px; width: 100%;
+      margin-top: 12px; color: var(--m-on-surface-87);
+    }
+    .help-card:first-child { margin-top: 8px; }
+    .help-hero { padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .help-circle { border-radius: 50%; background: var(--m-primary-10); color: var(--m-primary); display: grid; place-items: center; flex: none; }
+    .help-circle.lg { width: 56px; height: 56px; }
+    .help-circle.md { width: 36px; height: 36px; }
+    .help-circle.sm { width: 28px; height: 28px; }
+    .help-hero .t-h6 { font-weight: 600; margin: 12px 0 0; }
+    .help-hero p { margin: 8px 0 0; color: var(--m-on-surface-65); align-self: stretch; text-align: left; }
+    .help-why { padding: 16px; display: flex; align-items: flex-start; gap: 12px; }
+    .help-why p { margin: 4px 0 0; color: var(--m-on-surface-65); }
+    .help-why .t-subtitle1 { font-weight: 600; }
+    .help-steps { padding: 16px; }
+    .help-steps .lead { margin: 4px 0 0; color: var(--m-on-surface-55); }
+    .help-steps .t-subtitle1 { font-weight: 600; }
+    .help-step-list { margin-top: 12px; display: flex; flex-direction: column; }
+    .help-step { display: flex; align-items: center; padding: 6px 0; }
+    .help-step-num { font-weight: 700; color: var(--m-primary); line-height: 1; }
+    .help-step-text { margin-left: 12px; flex: 1 1 auto; min-width: 0; }
+    .help-step-desc { color: var(--m-on-surface-55); }
+    .help-links { padding: 4px; display: flex; flex-direction: column; }
+    .help-link { width: 100%; justify-content: flex-start; padding: 0; min-height: 36px; }
+    .help-link-inner { display: flex; align-items: center; width: 100%; padding: 4px 8px; gap: 12px; }
+    .help-link-label { flex: 1 1 auto; min-width: 0; color: var(--m-on-surface); text-align: left; }
+    .help-link .lead-icon { color: var(--m-on-surface-55); }
+    .help-link .trail-icon { color: var(--m-on-surface-35); }
+    .help-cta-wrap { margin-top: 24px; padding-bottom: 32px; }
+    .help-cta { width: 100%; border-radius: 12px; }
+
+    /* Open source licenses */
+    .oss-list { padding: 8px 0 24px; }
+    .oss-item { padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; }
+    .oss-name { color: var(--m-on-surface-87); }
+    .oss-meta { color: var(--m-on-surface-50); }
+
+    /* ── Script creator ──────────────────────────────────────────────── */
+    .creator-field { position: relative; flex: 1 1 auto; min-height: 0; padding: 32px 16px; display: flex; }
+    #creator-input {
+      flex: 1 1 auto; width: 100%; height: 100%; min-height: 240px;
+      margin: 0; padding: 0; border: 0; outline: none; resize: none;
+      background: transparent; color: var(--m-on-surface);
+      font-family: inherit; font-size: 24px; font-weight: 400; line-height: 1.3; letter-spacing: 0;
+    }
+    .creator-placeholder { position: absolute; left: 16px; top: 32px; pointer-events: none; display: flex; flex-direction: column; gap: 24px; }
+    .creator-placeholder .ph-text { color: var(--m-on-surface-50); }
+    .creator-placeholder .row { display: flex; align-items: center; gap: 16px; }
+    .creator-placeholder .btn { pointer-events: auto; }
+
+    /* ── Sheets / overlays ───────────────────────────────────────────── */
+    .overlay { position: absolute; inset: 0; z-index: 40; display: flex; }
+    .sheet-overlay { align-items: flex-end; }
+    .overlay .scrim {
+      position: absolute; inset: 0;
+      background: var(--m-scrim);
+      opacity: 0; transition: opacity 300ms ease-out;
+      cursor: pointer;
+    }
+    .sheet-overlay.open .scrim { opacity: 1; }
+    .sheet-overlay.closing .scrim { opacity: 0; transition-duration: 200ms; }
+
+    .sheet-panel {
+      position: relative; z-index: 1; width: 100%;
+      background: var(--m-surface); color: var(--m-on-surface-87);
+      border-radius: 16px 16px 0 0;
+      box-shadow: var(--m-shadow-sheet);
+      transform: translateY(100%);
+      transition: transform 300ms cubic-bezier(.05, .7, .1, 1);
+      will-change: transform;
+    }
+    .sheet-overlay.open .sheet-panel { transform: translateY(0); }
+    .sheet-overlay.closing .sheet-panel { transform: translateY(100%); transition: transform 200ms cubic-bezier(.3, 0, .8, .15); }
+    .sheet-overlay.dragging .sheet-panel, .sheet-overlay.dragging .scrim { transition: none; }
+
+    .export-sheet { display: flex; flex-direction: column; max-height: 100%; }
+    .export-sheet .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 8px; scrollbar-width: none; }
+    .export-sheet .sheet-scroll::-webkit-scrollbar { display: none; }
+    .drag-handle-row { display: flex; align-items: center; justify-content: center; padding: 16px 0; }
+    .drag-handle { width: 32px; height: 4px; border-radius: 999px; background: #888888; flex: none; }
+    .sheet-field-label { margin: 0; color: var(--m-on-surface-87); }
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; margin: 0; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px;
+      height: 32px; padding: 0 12px; border-radius: 16px;
+      border: 1px solid var(--m-on-surface-12); background: transparent;
+      color: var(--m-on-surface-87); font-family: inherit; font-size: 14px; font-weight: 400;
+      line-height: 1.2; letter-spacing: .25px; white-space: nowrap; cursor: pointer;
+    }
+    .chip::after { content: ""; position: absolute; inset: -6px 0; }
+    .chip.selected { background: var(--m-primary-12); border-color: transparent; padding-left: 8px; }
+    .sheet-section { display: flex; flex-direction: column; }
+    .export-row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+    .export-row .row-label { flex: 1 1 auto; }
+    .export-dictation { display: flex; flex-direction: column; }
+    .slider-field { display: flex; flex-direction: column; }
+    .export-row .m-slider { flex: 1 1 auto; min-width: 0; width: auto; }
+    .slider-value { flex: none; }
+    .export-continue { margin-top: 16px; min-height: 36px; }
+
+    .api-sheet-body { padding: 32px 24px 20px; display: flex; flex-direction: column; }
+    .api-sheet-title { margin: 0; }
+    .api-sheet-desc { margin: 12px 0 0; color: var(--m-on-surface-70); }
+    .api-sheet-body .btn.block { margin-top: 24px; }
+    .api-sheet-body .btn.text { margin-top: 4px; color: var(--m-on-surface-50); }
+
+    .isolation-sheet { padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .isolation-title { margin: 0; padding-top: 16px; text-align: center; display: block; width: 100%; }
+    .isolation-file { display: flex; align-items: center; gap: 8px; }
+    .iso-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex: none;
+      background: var(--m-on-background-20); color: var(--m-surface);
+      display: grid; place-items: center;
+    }
+    .iso-file-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+    .iso-name { color: var(--m-on-surface-87); }
+    .iso-meta { color: var(--m-on-surface-50); }
+    .isolation-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .iso-points { color: var(--m-on-surface-50); }
+
+    /* ── Dialogs ─────────────────────────────────────────────────────── */
+    .dialog-overlay { z-index: 60; align-items: center; justify-content: center; }
+    .dialog-scrim { position: absolute; inset: 0; background: var(--m-dialog-scrim); }
+    .dialog {
+      position: relative; z-index: 1;
+      width: min(312px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow-y: auto;
+      background: var(--m-surface); color: var(--m-on-surface-87);
+      border-radius: 4px; padding: 24px;
+      box-shadow: var(--m-shadow-dialog);
+      animation: dialogIn 180ms ease-out;
+    }
+    .dialog-title { margin: 0; }
+    .dialog-text { margin: 0; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .dialog-actions .btn.text { letter-spacing: 1.25px; font-weight: 500; }
+
+    .text-field {
+      position: relative; height: 56px; margin-top: 8px;
+      border: 1px solid var(--m-on-surface-38); border-radius: 4px;
+      background: transparent;
+    }
+    .text-field:focus-within { border-color: var(--m-primary); box-shadow: inset 0 0 0 1px var(--m-primary); }
+    .text-field input {
+      width: 100%; height: 100%; padding: 0 16px; border: 0; outline: none; background: transparent;
+      color: var(--m-on-surface); font-family: inherit; font-size: 16px; letter-spacing: .5px; border-radius: 4px;
+    }
+    .text-field input:focus-visible { outline: none; }
+    .text-field label {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      padding: 0 4px; background: var(--m-surface);
+      color: var(--m-on-surface-60); font-size: 16px; letter-spacing: .5px; line-height: 1.2;
+      pointer-events: none; white-space: nowrap;
+      transition: top 120ms ease, font-size 120ms ease, color 120ms ease;
+    }
+    .text-field.filled label, .text-field:focus-within label { top: 0; font-size: 12px; letter-spacing: .4px; }
+    .text-field:focus-within label { color: var(--m-primary); }
+
+    .import-check-row { display: flex; align-items: center; margin: 8px 0 0 -16px; padding-right: 8px; }
+    .import-check-row .t-body1 { flex: 1 1 auto; min-width: 0; }
+
+    /* ── Toast ───────────────────────────────────────────────────────── */
+    .m-toast {
+      position: absolute; left: 50%; bottom: 40px; z-index: 80;
+      transform: translateX(-50%);
+      max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 4px;
+      background: #323232; color: #FFFFFF;
+      font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: .25px; text-align: center;
+      box-shadow: 0 3px 5px -1px rgba(0,0,0,.2), 0 6px 10px 0 rgba(0,0,0,.14);
+      pointer-events: none;
+      animation: toastIn 150ms ease-out;
+    }
+    @keyframes dialogIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+    /* Utility spacing used by inline markup */
+    .mt-4 { margin-top: 4px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" data-phone-shell data-platform="android">
+    <span class="hardware-button volume" aria-hidden="true"></span>
+    <span class="hardware-button power" aria-hidden="true"></span>
+
+    <section class="phone-screen" data-phone-screen>
+      <main class="phone-content" data-phone-content>
+        <!-- APP CONTENT START: replace everything inside this sample wrapper with the product. -->
+        <div class="muse-app" id="app">
+
+          <!-- ── Dashboard / Projects ──────────────────────────────── -->
+          <section class="screen" id="screen-dashboard" aria-label="Projects">
+            <header class="top-app-bar">
+              <h1 class="title">Projects</h1>
+              <button class="icon-btn" id="open-settings-btn" type="button" aria-label="Settings">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-settings"></use></svg>
+              </button>
+            </header>
+            <div class="scaffold-body">
+              <div class="scroll-area" id="dashboard-scroll">
+                <div class="script-list" id="script-list"></div>
+                <div class="empty-state" id="dashboard-empty" hidden>
+                  <div class="empty-inner">
+                    <span class="t-h5">No projects :(</span>
+                    <span class="t-body1">Tap "<span class="empty-inline"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-edit"></use></svg></span>" to create your first project.</span>
+                  </div>
+                </div>
+              </div>
+              <div class="fab-stack">
+                <button class="fab small surface" id="fab-noise" type="button" aria-label="Sound Effect">
+                  <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-campaign"></use></svg>
+                </button>
+                <button class="fab small surface" id="fab-isolation" type="button" aria-label="Audio Isolation">
+                  <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-music_off"></use></svg>
+                </button>
+                <button class="fab" id="fab-new" type="button" aria-label="New project">
+                  <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-edit"></use></svg>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Script creator ────────────────────────────────────── -->
+          <section class="screen" id="screen-script-creator" hidden aria-label="New project">
+            <header class="top-app-bar has-nav flat">
+              <button class="icon-btn" id="creator-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <div class="title"></div>
+              <button class="icon-btn" id="creator-save" type="button" aria-label="Save" disabled>
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-save"></use></svg>
+              </button>
+            </header>
+            <div class="scaffold-body">
+              <div class="creator-field">
+                <textarea id="creator-input" aria-label="Script text" spellcheck="false" maxlength="10000"></textarea>
+                <div class="creator-placeholder" id="creator-placeholder">
+                  <span class="t-h5 ph-text">Enter text</span>
+                  <div class="row">
+                    <button class="btn outlined pill" id="creator-paste" type="button">
+                      <svg class="od-icon ic-16" aria-hidden="true"><use href="#i-filled-content_paste"></use></svg>Paste
+                    </button>
+                    <button class="btn pill" id="creator-import" type="button">
+                      <svg class="od-icon ic-16" aria-hidden="true"><use href="#i-outlined-file_open"></use></svg>Import
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Editor ────────────────────────────────────────────── -->
+          <section class="screen" id="screen-editor" hidden aria-label="Editor">
+            <div class="top-area">
+              <header class="top-app-bar has-nav">
+                <button class="icon-btn" id="editor-back" type="button" aria-label="Back">
+                  <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+                </button>
+                <h1 class="title">Editor</h1>
+              </header>
+              <div class="tab-row" role="tablist" aria-label="Export mode">
+                <button class="tab selected" type="button" role="tab" data-tab="Reading" aria-selected="true">Reading</button>
+                <button class="tab" type="button" role="tab" data-tab="Dictation" aria-selected="false">Dictation</button>
+                <span class="tab-indicator" id="editor-tab-indicator" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="scaffold-body">
+              <div class="scroll-area" id="editor-reading">
+                <p class="editor-text t-body1" id="editor-text"></p>
+              </div>
+              <div class="scroll-area" id="editor-dictation" hidden>
+                <div class="phrase-flow" id="editor-phrases"></div>
+              </div>
+              <button class="fab extended" id="editor-export-fab" type="button" aria-label="Export">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-audio_file"></use></svg>
+                <span>Export</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- ── Processing / result (export, generate, denoise) ───── -->
+          <section class="screen" id="screen-processing" hidden aria-label="Processing">
+            <header class="top-app-bar has-nav flat">
+              <button class="icon-btn" id="proc-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <div class="title"></div>
+            </header>
+            <div class="scaffold-body">
+              <div class="proc-root" id="processing-root"></div>
+            </div>
+          </section>
+
+          <!-- ── Settings ──────────────────────────────────────────── -->
+          <section class="screen" id="screen-settings" hidden aria-label="Setting">
+            <header class="top-app-bar has-nav">
+              <button class="icon-btn" id="settings-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <h1 class="title">Setting</h1>
+            </header>
+            <div class="scaffold-body">
+              <div class="scroll-area" id="settings-scroll">
+                <div class="pref-category"><span class="t-body1 c-primary">ElevenLabs</span></div>
+                <div class="pref-row" id="pref-api-key" role="button" tabindex="0">
+                  <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-lock"></use></svg></span>
+                  <span class="pref-text">
+                    <span class="pref-title">API key</span>
+                    <span class="pref-summary" id="api-key-summary">Not set</span>
+                  </span>
+                  <span class="pref-widget">
+                    <button class="icon-btn" id="api-key-launch" type="button" aria-label="ElevenLabs API keys page">
+                      <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-launch"></use></svg>
+                    </button>
+                  </span>
+                </div>
+                <div id="settings-elevenlabs-extra" hidden>
+                  <div class="pref-row static">
+                    <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-numbers"></use></svg></span>
+                    <span class="pref-text">
+                      <span class="pref-title">Character quota</span>
+                      <span class="pref-summary" id="quota-summary">-/-</span>
+                    </span>
+                  </div>
+                  <button class="pref-row" id="pref-voices" type="button">
+                    <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-audiotrack"></use></svg></span>
+                    <span class="pref-text">
+                      <span class="pref-title">Voices accent</span>
+                      <span class="pref-summary" id="voice-summary">No voices selected</span>
+                    </span>
+                  </button>
+                </div>
+                <div class="pref-row static">
+                  <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-folder"></use></svg></span>
+                  <span class="pref-text">
+                    <span class="pref-title">Export folder</span>
+                    <span class="pref-summary">/storage/emulated/0/Music/μ's</span>
+                  </span>
+                </div>
+                <div class="pref-category"><span class="t-body1 c-primary">About</span></div>
+                <button class="pref-row" id="pref-license" type="button">
+                  <span class="pref-text"><span class="pref-title">Open source license</span></span>
+                </button>
+                <button class="pref-row" id="pref-privacy" type="button">
+                  <span class="pref-text"><span class="pref-title">Privacy Policy</span></span>
+                </button>
+                <button class="pref-row" id="pref-feedback" type="button">
+                  <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-mail_outline"></use></svg></span>
+                  <span class="pref-text">
+                    <span class="pref-title">Send feedback</span>
+                    <span class="pref-summary">Bug report, feature request, etc.</span>
+                  </span>
+                </button>
+                <button class="pref-row" id="pref-telegram" type="button">
+                  <span class="pref-icon">
+                    <svg class="od-icon ic-24" viewBox="0 0 48 48" aria-hidden="true"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
+                  </span>
+                  <span class="pref-text">
+                    <span class="pref-title">Discuss on Telegram</span>
+                    <span class="pref-summary">Primary timezone: UTC+8</span>
+                  </span>
+                </button>
+                <button class="pref-row" id="pref-version" type="button">
+                  <span class="pref-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-outlined-info"></use></svg></span>
+                  <span class="pref-text">
+                    <span class="pref-title">Version</span>
+                    <span class="pref-summary">0.2.2(9)</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Voice picker ──────────────────────────────────────── -->
+          <section class="screen" id="screen-voice-picker" hidden aria-label="Voices">
+            <header class="top-app-bar has-nav">
+              <button class="icon-btn" id="voices-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <h1 class="title">Voices</h1>
+              <button class="icon-btn" id="voices-deselect" type="button" aria-label="deselect All">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-deselect"></use></svg>
+              </button>
+              <button class="icon-btn" id="voices-selectall" type="button" aria-label="select All">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-select_all"></use></svg>
+              </button>
+            </header>
+            <div class="scaffold-body">
+              <div class="scroll-area" id="voice-scroll">
+                <div id="voice-list"></div>
+              </div>
+              <div class="voice-preview-bar" id="voice-preview-bar" hidden></div>
+            </div>
+          </section>
+
+          <!-- ── Sound Effect config ───────────────────────────────── -->
+          <section class="screen" id="screen-sound-config" hidden aria-label="Sound Effect">
+            <header class="top-app-bar has-nav flat">
+              <button class="icon-btn" id="sound-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <h1 class="title">Sound Effect</h1>
+            </header>
+            <div class="scaffold-body">
+              <div class="sound-content">
+                <div class="sound-input-card">
+                  <textarea id="sound-prompt" aria-label="Sound effect prompt" spellcheck="false"></textarea>
+                  <div class="sound-placeholder" id="sound-placeholder">
+                    <span class="t-subtitle1">Enter prompt</span>
+                    <div>
+                      <button class="btn outlined pill" id="sound-paste" type="button">
+                        <svg class="od-icon ic-16" aria-hidden="true"><use href="#i-filled-content_paste"></use></svg>Paste
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="sound-bottom">
+                  <div id="sound-config-panel"></div>
+                  <div class="sound-menu-row">
+                    <button class="icon-btn sound-config-btn" id="sound-duration-btn" type="button" aria-label="Duration" style="margin-right:8px">
+                      <span class="sound-config-inner">
+                        <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-access_time"></use></svg>
+                        <span class="t-caption" id="sound-duration-label">Auto</span>
+                      </span>
+                    </button>
+                    <button class="icon-btn sound-config-btn" id="sound-influence-btn" type="button" aria-label="Prompt Influence">
+                      <span class="sound-config-inner">
+                        <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-lightbulb"></use></svg>
+                        <span class="t-caption" id="sound-influence-label">1.00</span>
+                      </span>
+                    </button>
+                    <span style="flex:1 1 auto"></span>
+                    <button class="btn pill" id="sound-generate-btn" type="button" disabled>
+                      <svg class="od-icon ic-16" aria-hidden="true"><use href="#i-outlined-auto_fix_high"></use></svg>Generate
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── About API Key ─────────────────────────────────────── -->
+          <section class="screen" id="screen-api-key-help" hidden aria-label="About API Key">
+            <header class="top-app-bar has-nav">
+              <button class="icon-btn" id="help-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <h1 class="title">About API Key</h1>
+            </header>
+            <div class="scaffold-body">
+              <div class="scroll-area help-scroll" id="help-scroll">
+                <div class="help-card help-hero">
+                  <span class="help-circle lg"><svg class="od-icon" style="--od-icon-size:28px" aria-hidden="true"><use href="#i-filled-lock"></use></svg></span>
+                  <span class="t-h6">What is an API Key?</span>
+                  <p class="t-body2">An API Key is like your personal pass to use 11labs services. Think of it as an account credential that lets this app make text-to-speech requests on your behalf.</p>
+                </div>
+                <div class="help-card help-why">
+                  <span class="help-circle md"><svg class="od-icon" style="--od-icon-size:20px" aria-hidden="true"><use href="#i-outlined-help_outline"></use></svg></span>
+                  <div style="flex:1 1 auto;min-width:0">
+                    <span class="t-subtitle1" style="display:block">Why does this app need one?</span>
+                    <p class="t-body2">This app does not include a built-in or shared API key. Each user needs their own key from 11labs to keep usage tied to your own account and quota.</p>
+                  </div>
+                </div>
+                <div class="help-card help-steps">
+                  <span class="t-subtitle1" style="display:block">What you need to do</span>
+                  <p class="t-body2 lead">It only takes a minute, and you only need to do it once.</p>
+                  <div class="help-step-list">
+                    <div class="help-step">
+                      <span class="help-circle sm"><span class="t-caption help-step-num">1</span></span>
+                      <div class="help-step-text">
+                        <span class="t-body1" style="display:block">Create a free account</span>
+                        <span class="t-body2 help-step-desc" style="display:block">Sign up at elevenlabs.io</span>
+                      </div>
+                    </div>
+                    <div class="help-step">
+                      <span class="help-circle sm"><span class="t-caption help-step-num">2</span></span>
+                      <div class="help-step-text">
+                        <span class="t-body1" style="display:block">Get your API key</span>
+                        <span class="t-body2 help-step-desc" style="display:block">Find it under API Keys in your account settings</span>
+                      </div>
+                    </div>
+                    <div class="help-step">
+                      <span class="help-circle sm"><span class="t-caption help-step-num">3</span></span>
+                      <div class="help-step-text">
+                        <span class="t-body1" style="display:block">Paste it in Settings</span>
+                        <span class="t-body2 help-step-desc" style="display:block">Open this app's Settings and fill in your key</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="help-card help-links">
+                  <button class="btn text help-link" type="button" data-url="https://elevenlabs.io/app/settings/api-keys">
+                    <span class="help-link-inner">
+                      <svg class="od-icon ic-20 lead-icon" aria-hidden="true"><use href="#i-filled-key"></use></svg>
+                      <span class="t-body1 help-link-label">11labs API Keys page</span>
+                      <svg class="od-icon ic-16 trail-icon" aria-hidden="true"><use href="#i-filled-open_in_new"></use></svg>
+                    </span>
+                  </button>
+                  <button class="btn text help-link" type="button" data-url="https://elevenlabs.io">
+                    <span class="help-link-inner">
+                      <svg class="od-icon ic-20 lead-icon" aria-hidden="true"><use href="#i-outlined-info"></use></svg>
+                      <span class="t-body1 help-link-label">Visit 11labs official site</span>
+                      <svg class="od-icon ic-16 trail-icon" aria-hidden="true"><use href="#i-filled-open_in_new"></use></svg>
+                    </span>
+                  </button>
+                  <button class="btn text help-link" type="button" data-url="https://www.youtube.com/results?search_query=elevenlabs+api+key+tutorial">
+                    <span class="help-link-inner">
+                      <svg class="od-icon ic-20 lead-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2c-.28-1.1-1.08-1.9-2.18-2.2C19.4 3.5 12 3.5 12 3.5s-7.4 0-9.32.5C1.58 4.3.78 5.1.5 6.2 0 8.1 0 12 0 12s0 3.9.5 5.8c.28 1.1 1.08 1.9 2.18 2.2 1.92.5 9.32.5 9.32.5s7.4 0 9.32-.5c1.1-.3 1.9-1.1 2.18-2.2.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#FFFFFF" d="M9.6 15.6V8.4L15.9 12l-6.3 3.6z"/></svg>
+                      <span class="t-body1 help-link-label">Watch tutorial on YouTube</span>
+                      <svg class="od-icon ic-16 trail-icon" aria-hidden="true"><use href="#i-filled-open_in_new"></use></svg>
+                    </span>
+                  </button>
+                </div>
+                <div class="help-cta-wrap">
+                  <button class="btn r12 help-cta" id="help-go-settings" type="button">Go to Settings</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Open source licenses ──────────────────────────────── -->
+          <section class="screen" id="screen-open-source" hidden aria-label="Open Source">
+            <header class="top-app-bar has-nav">
+              <button class="icon-btn" id="oss-back" type="button" aria-label="Back">
+                <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-arrow_back"></use></svg>
+              </button>
+              <h1 class="title">Open Source</h1>
+            </header>
+            <div class="scaffold-body">
+              <div class="scroll-area">
+                <div class="oss-list" id="oss-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Export config bottom sheet ────────────────────────── -->
+          <div class="overlay sheet-overlay" id="overlay-export-config" hidden>
+            <div class="scrim" data-dismiss-sheet="export-config"></div>
+            <section class="sheet-panel export-sheet" role="dialog" aria-modal="true" aria-labelledby="export-sheet-heading" data-draggable-sheet>
+              <div class="sheet-scroll">
+                <div class="drag-handle-row"><span class="drag-handle"></span></div>
+                <div class="sheet-section">
+                  <span class="sheet-field-label t-button" id="export-sheet-heading">Voice</span>
+                  <div class="chip-row" id="export-chips" role="radiogroup" aria-label="Voice"></div>
+                </div>
+                <div class="export-dictation" id="export-dictation" hidden></div>
+                <button class="btn r8 block export-continue" id="export-continue" type="button" disabled>Continue export</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- ── API key required sheet ────────────────────────────── -->
+          <div class="overlay sheet-overlay" id="overlay-api-key-required" hidden>
+            <div class="scrim" data-dismiss-sheet="api-key-required"></div>
+            <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="api-required-title" data-draggable-sheet>
+              <div class="api-sheet-body">
+                <h2 class="t-h6 api-sheet-title" id="api-required-title">Setup needed to continue</h2>
+                <p class="t-body1 api-sheet-desc">This feature uses 11labs. You'll need to add your own API key in Settings before you can use it.</p>
+                <button class="btn block r12" id="apikey-sheet-settings" type="button">Go to Settings</button>
+                <button class="btn text block" id="apikey-sheet-help" type="button">What is API Key?</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- ── Audio isolation preview sheet ─────────────────────── -->
+          <div class="overlay sheet-overlay" id="overlay-audio-isolation" hidden>
+            <div class="scrim" data-dismiss-sheet="audio-isolation"></div>
+            <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="isolation-title" data-draggable-sheet>
+              <div class="isolation-sheet">
+                <h2 class="t-h6 isolation-title" id="isolation-title">Audio Isolation</h2>
+                <div class="isolation-file">
+                  <span class="iso-icon"><svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-volume_up"></use></svg></span>
+                  <span class="iso-file-text">
+                    <span class="t-body1 iso-name">interview_take_03.m4a</span>
+                    <span class="t-caption iso-meta">2.4 MB | 1m 12s</span>
+                  </span>
+                  <button class="icon-btn" id="iso-play" type="button" aria-label="Play audio preview">
+                    <svg class="od-icon ic-24" aria-hidden="true"><use href="#i-filled-play_arrow"></use></svg>
+                  </button>
+                </div>
+                <div class="isolation-actions">
+                  <span class="t-caption iso-points">Points: 1000</span>
+                  <button class="btn pill" id="iso-remove-noise" type="button">
+                    <svg class="od-icon ic-16" aria-hidden="true"><use href="#i-outlined-auto_fix_high"></use></svg>Remove noise
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ── API key edit dialog ───────────────────────────────── -->
+          <div class="overlay dialog-overlay" id="overlay-api-key-dialog" hidden>
+            <div class="dialog-scrim" data-dismiss-dialog="api-key-dialog"></div>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="apikey-dialog-title">
+              <h2 class="t-h6 dialog-title" id="apikey-dialog-title">ElevenLabs API Key</h2>
+              <div class="text-field" id="apikey-field">
+                <input id="apikey-input" type="text" aria-label="API Key" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <label for="apikey-input">API Key</label>
+              </div>
+              <div class="dialog-actions">
+                <button class="btn text muted" id="apikey-cancel" type="button">Cancel</button>
+                <button class="btn text" id="apikey-confirm" type="button">Confirm</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Import confirm dialog ─────────────────────────────── -->
+          <div class="overlay dialog-overlay" id="overlay-import-dialog" hidden>
+            <div class="dialog-scrim" data-dismiss-dialog="import-dialog"></div>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title">
+              <h2 class="t-h6 dialog-title" id="import-dialog-title">Import Text</h2>
+              <div class="mt-8">
+                <p class="t-body1 dialog-text">Are you sure you want to import speech_notes.txt?</p>
+                <label style="display:flex;align-items:center;margin:8px 0 0 -16px;padding-right:8px;cursor:pointer">
+                  <span class="checkbox-hit" style="margin-right:0"><input type="checkbox" class="m-checkbox" id="import-replace"></span>
+                  <span class="t-body1" style="flex:1 1 auto;min-width:0">Convert line breaks to spaces</span>
+                </label>
+              </div>
+              <div class="dialog-actions">
+                <button class="btn text" id="import-cancel" type="button">Cancel</button>
+                <button class="btn text" id="import-confirm" type="button">Import</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+        </div>
+
+        </div>
+        <!-- APP CONTENT END -->
+      </main>
+
+      <div class="status-bar" aria-hidden="true">
+        <span class="status-time">9:41</span>
+        <span class="status-cutout-zone"></span>
+        <span class="status-icons">
+          <svg class="wifi" viewBox="0 0 16 12"><path d="M8 11.4 6.55 9.95a2.05 2.05 0 0 1 2.9 0L8 11.4Zm3.58-3.55-1.16 1.16a3.43 3.43 0 0 0-4.84 0L4.42 7.85a5.08 5.08 0 0 1 7.16 0Zm3-2.95-1.16 1.16a7.67 7.67 0 0 0-10.84 0L1.42 4.9a9.31 9.31 0 0 1 13.16 0Z"/></svg>
+          <svg class="cellular" viewBox="0 0 14 12"><path d="M1 11h2V8.5H1V11Zm3.35 0h2V6h-2v5Zm3.35 0h2V3.5h-2V11Zm3.35 0h2V1h-2v10Z"/></svg>
+          <svg class="battery" viewBox="0 0 9 14"><path d="M3 0h3v1H3V0ZM2 1.5h5a1.25 1.25 0 0 1 1.25 1.25v9.75A1.5 1.5 0 0 1 6.75 14h-4.5a1.5 1.5 0 0 1-1.5-1.5V2.75A1.25 1.25 0 0 1 2 1.5Z"/></svg>
+        </span>
+      </div>
+      <div class="punch-hole" aria-hidden="true"></div>
+      <div class="gesture-indicator" aria-hidden="true"></div>
+    </section>
+  </div>
+  <!-- Material Icons (Apache-2.0) — same filled / outlined variants used in the Muse code -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-filled-settings" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></symbol>
+    <symbol id="i-filled-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+    <symbol id="i-filled-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+    <symbol id="i-filled-article" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></symbol>
+    <symbol id="i-filled-save" viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></symbol>
+    <symbol id="i-filled-arrow_back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+    <symbol id="i-filled-content_paste" viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></symbol>
+    <symbol id="i-filled-audio_file" viewBox="0 0 24 24"><path d="M14,2H6C4.9,2,4.01,2.9,4.01,4L4,20c0,1.1,0.89,2,1.99,2H18c1.1,0,2-0.9,2-2V8L14,2z M16,13h-3v3.75 c0,1.24-1.01,2.25-2.25,2.25S8.5,17.99,8.5,16.75c0-1.24,1.01-2.25,2.25-2.25c0.46,0,0.89,0.14,1.25,0.38V11h4V13z M13,9V3.5 L18.5,9H13z"/></symbol>
+    <symbol id="i-filled-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+    <symbol id="i-filled-launch" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+    <symbol id="i-filled-open_in_new" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+    <symbol id="i-filled-mail_outline" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z"/></symbol>
+    <symbol id="i-filled-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+    <symbol id="i-filled-key" viewBox="0 0 24 24"><path d="M21,10h-8.35C11.83,7.67,9.61,6,7,6c-3.31,0-6,2.69-6,6s2.69,6,6,6c2.61,0,4.83-1.67,5.65-4H13l2,2l2-2l2,2l4-4.04L21,10z M7,15c-1.65,0-3-1.35-3-3c0-1.65,1.35-3,3-3s3,1.35,3,3C10,13.65,8.65,15,7,15z"/></symbol>
+    <symbol id="i-filled-play_arrow" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-filled-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></symbol>
+    <symbol id="i-filled-select_all" viewBox="0 0 24 24"><path d="M3 5h2V3c-1.1 0-2 .9-2 2zm0 8h2v-2H3v2zm4 8h2v-2H7v2zM3 9h2V7H3v2zm10-6h-2v2h2V3zm6 0v2h2c0-1.1-.9-2-2-2zM5 21v-2H3c0 1.1.9 2 2 2zm-2-4h2v-2H3v2zM9 3H7v2h2V3zm2 18h2v-2h-2v2zm8-8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2zm0-12h2V7h-2v2zm0 8h2v-2h-2v2zm-4 4h2v-2h-2v2zm0-16h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z"/></symbol>
+    <symbol id="i-filled-deselect" viewBox="0 0 24 24"><path d="M3,13h2v-2H3V13z M7,21h2v-2H7V21z M13,3h-2v2h2V3z M19,3v2h2C21,3.9,20.1,3,19,3z M5,21v-2H3C3,20.1,3.9,21,5,21z M3,17h2 v-2H3V17z M11,21h2v-2h-2V21z M19,13h2v-2h-2V13z M19,9h2V7h-2V9z M15,5h2V3h-2V5z M7.83,5L7,4.17V3h2v2H7.83z M19.83,17L19,16.17 V15h2v2H19.83z M21.19,21.19L2.81,2.81L1.39,4.22L4.17,7H3v2h2V7.83l2,2V17h7.17l2,2H15v2h2v-1.17l2.78,2.78L21.19,21.19z M9,15 v-3.17L12.17,15H9z M15,12.17V9h-3.17l-2-2H17v7.17L15,12.17z"/></symbol>
+    <symbol id="i-filled-access_time" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+    <symbol id="i-filled-lightbulb" viewBox="0 0 24 24"><path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/></symbol>
+    <symbol id="i-filled-volume_up" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+    <symbol id="i-filled-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
+    <symbol id="i-outlined-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></symbol>
+    <symbol id="i-outlined-file_open" viewBox="0 0 24 24"><path d="M15,22H6c-1.1,0-2-0.9-2-2V4c0-1.1,0.9-2,2-2h8l6,6v6h-2V9h-5V4H6v16h9V22z M19,21.66l0-2.24l2.95,2.95l1.41-1.41L20.41,18 h2.24v-2H17v5.66H19z"/></symbol>
+    <symbol id="i-outlined-campaign" viewBox="0 0 24 24"><path d="M18,11c0,0.67,0,1.33,0,2c1.2,0,2.76,0,4,0c0-0.67,0-1.33,0-2C20.76,11,19.2,11,18,11z"/><path d="M16,17.61c0.96,0.71,2.21,1.65,3.2,2.39c0.4-0.53,0.8-1.07,1.2-1.6c-0.99-0.74-2.24-1.68-3.2-2.4 C16.8,16.54,16.4,17.08,16,17.61z"/><path d="M20.4,5.6C20,5.07,19.6,4.53,19.2,4c-0.99,0.74-2.24,1.68-3.2,2.4c0.4,0.53,0.8,1.07,1.2,1.6 C18.16,7.28,19.41,6.35,20.4,5.6z"/><path d="M4,9c-1.1,0-2,0.9-2,2v2c0,1.1,0.9,2,2,2h1v4h2v-4h1l5,3V6L8,9H4z M9.03,10.71L11,9.53v4.94l-1.97-1.18L8.55,13H8H4v-2h4 h0.55L9.03,10.71z"/><path d="M15.5,12c0-1.33-0.58-2.53-1.5-3.35v6.69C14.92,14.53,15.5,13.33,15.5,12z"/></symbol>
+    <symbol id="i-outlined-music_off" viewBox="0 0 24 24"><path d="M14 7h4V3h-6v4.61l2 2zm-2 3.44L4.41 2.86 3 4.27l9 9v.28c-.94-.54-2.1-.75-3.33-.32-1.34.48-2.37 1.67-2.61 3.07-.46 2.74 1.86 5.08 4.59 4.65 1.96-.31 3.35-2.11 3.35-4.1v-1.58L19.73 21l1.41-1.41L12 10.44zM10 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></symbol>
+    <symbol id="i-outlined-folder" viewBox="0 0 24 24"><path d="M9.17 6l2 2H20v10H4V6h5.17M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></symbol>
+    <symbol id="i-outlined-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+    <symbol id="i-outlined-numbers" viewBox="0 0 24 24"><path d="M20.5,10L21,8h-4l1-4h-2l-1,4h-4l1-4h-2L9,8H5l-0.5,2h4l-1,4h-4L3,16h4l-1,4h2l1-4h4l-1,4h2l1-4h4l0.5-2h-4l1-4H20.5z M13.5,14h-4l1-4h4L13.5,14z"/></symbol>
+    <symbol id="i-outlined-audiotrack" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6zm-2 16c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></symbol>
+    <symbol id="i-outlined-help_outline" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></symbol>
+    <symbol id="i-outlined-error_outline" viewBox="0 0 24 24"><path d="M11 15h2v2h-2v-2zm0-8h2v6h-2V7zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+    <symbol id="i-outlined-keyboard_arrow_down" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></symbol>
+    <symbol id="i-outlined-auto_fix_high" viewBox="0 0 24 24"><polygon points="20,7 20.94,4.94 23,4 20.94,3.06 20,1 19.06,3.06 17,4 19.06,4.94"/><polygon points="8.5,7 9.44,4.94 11.5,4 9.44,3.06 8.5,1 7.56,3.06 5.5,4 7.56,4.94"/><polygon points="20,12.5 19.06,14.56 17,15.5 19.06,16.44 20,18.5 20.94,16.44 23,15.5 20.94,14.56"/><path d="M17.71,9.12l-2.83-2.83C14.68,6.1,14.43,6,14.17,6c-0.26,0-0.51,0.1-0.71,0.29L2.29,17.46c-0.39,0.39-0.39,1.02,0,1.41 l2.83,2.83C5.32,21.9,5.57,22,5.83,22s0.51-0.1,0.71-0.29l11.17-11.17C18.1,10.15,18.1,9.51,17.71,9.12z M14.17,8.42l1.41,1.41 L14.41,11L13,9.59L14.17,8.42z M5.83,19.59l-1.41-1.41L11.59,11L13,12.41L5.83,19.59z"/></symbol>
+  </svg>
+  <script>
+    (function () {
+      'use strict';
+
+      var app = document.getElementById('app');
+      var $ = function (sel, root) { return (root || document).querySelector(sel); };
+      var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+      function iconSvg(name, size, extraClass) {
+        return '<svg class="od-icon ic-' + size + (extraClass ? ' ' + extraClass : '') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+      }
+      function formatDecimal(value, places) { return Number(value).toFixed(places); }
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function formatTime(d) {
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+          pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+      }
+      function summaryOf(text) { return text.slice(0, 100).replace(/\n/g, ' '); }
+
+      var state = {
+        route: 'dashboard',
+        history: [],
+        scripts: [
+          { id: 's1', text: 'Welcome to Muse. Tap the edit button to create your first project and turn any text into natural speech.', createdAt: new Date(2026, 11, 18, 21, 14, 9) },
+          { id: 's2', text: "Good morning, everyone. Today we'll walk through the December product update and what's coming next quarter.", createdAt: new Date(2026, 11, 19, 9, 5, 42) },
+          { id: 's3', text: 'The quick brown fox jumps over the lazy dog.', createdAt: new Date(2026, 11, 20, 16, 32, 18) }
+        ],
+        editorScriptId: 's1',
+        editorTab: 'Reading',
+        creatorDraft: '',
+        apiKey: null,
+        quota: null,
+        voicesLoaded: false,
+        voices: [
+          { id: 'rachel', name: 'Rachel', accent: 'American', flag: '🇺🇸', meta: 'female・young・calm' },
+          { id: 'adam', name: 'Adam', accent: 'American', flag: '🇺🇸', meta: 'male・middle-aged・deep' },
+          { id: 'bella', name: 'Bella', accent: 'American', flag: '🇺🇸', meta: 'female・young・soft' },
+          { id: 'charlotte', name: 'Charlotte', accent: 'British', flag: '🇬🇧', meta: 'female・young・soothing' },
+          { id: 'daniel', name: 'Daniel', accent: 'British', flag: '🇬🇧', meta: 'male・middle-aged・news' },
+          { id: 'nicole', name: 'Nicole', accent: 'Australian', flag: '🇦🇺', meta: 'female・young・whisper' },
+          { id: 'connor', name: 'Connor', accent: 'Irish', flag: '🇮🇪', meta: 'male・middle-aged・warm' }
+        ],
+        availableVoiceIds: null,
+        previewVoiceId: null,
+        previewPlaying: false,
+        previewProgress: 0,
+        previewTimer: null,
+        sound: { prompt: '', autoDuration: true, duration: 10, influence: 1, panel: 'None' },
+        exportCfg: { mode: 'Reading', voiceId: null, fixedDurationEnabled: false, fixedSilence: 1.0, silencePerChar: 0.2, minDynamicDuration: 1.0 },
+        processing: null,
+        lastDragEnd: 0
+      };
+
+      /* ── Toast & external links ─────────────────────────────────── */
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $('#toast');
+        t.textContent = msg;
+        t.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.hidden = true; }, 2000);
+      }
+      function openExternal(url) {
+        var host = url;
+        try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
+        try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) {}
+        toast('Opening ' + host + '…');
+      }
+
+      /* ── Overlays (sheets & dialogs) ────────────────────────────── */
+      var sheetReturnFocus = {};
+      var dialogReturnFocus = {};
+
+      function resetSheetInline(el) {
+        var panel = $('.sheet-panel', el);
+        if (panel) { panel.style.transition = ''; panel.style.transform = ''; }
+        var scrim = $('.scrim', el);
+        if (scrim) scrim.style.opacity = '';
+      }
+      function openSheet(id, trigger) {
+        var el = document.getElementById('overlay-' + id);
+        if (!el) return;
+        sheetReturnFocus[id] = trigger || document.activeElement;
+        el.hidden = false;
+        el.classList.remove('closing', 'dragging');
+        resetSheetInline(el);
+        var panel = $('.sheet-panel', el);
+        void panel.offsetHeight;
+        el.classList.add('open');
+        var focusable = el.querySelector('button:not([disabled]), input:not([disabled]), [tabindex]');
+        if (focusable) setTimeout(function () {
+          try { focusable.focus({ preventScroll: true }); } catch (e) {}
+        }, 120);
+      }
+      function restoreFocus(map, id) {
+        var ret = map[id];
+        if (ret && document.contains(ret) && !ret.hidden) {
+          try { ret.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
+      function closeSheetNow(id) {
+        var el = document.getElementById('overlay-' + id);
+        if (!el) return;
+        el.hidden = true;
+        el.classList.remove('open', 'closing', 'dragging');
+        resetSheetInline(el);
+        restoreFocus(sheetReturnFocus, id);
+      }
+      function closeSheet(id) {
+        var el = document.getElementById('overlay-' + id);
+        if (!el || el.hidden) return;
+        el.classList.remove('open', 'dragging');
+        el.classList.add('closing');
+        resetSheetInline(el);
+        setTimeout(function () {
+          el.hidden = true;
+          el.classList.remove('closing');
+          restoreFocus(sheetReturnFocus, id);
+        }, 210);
+      }
+      function openDialog(id, trigger) {
+        var el = document.getElementById('overlay-' + id);
+        if (!el) return;
+        dialogReturnFocus[id] = trigger || document.activeElement;
+        el.hidden = false;
+        var target = el.querySelector('[data-autofocus]') || el.querySelector('input, button');
+        if (target) setTimeout(function () {
+          try { target.focus({ preventScroll: true }); } catch (e) {}
+        }, 30);
+      }
+      function closeDialog(id) {
+        var el = document.getElementById('overlay-' + id);
+        if (!el || el.hidden) return;
+        el.hidden = true;
+        restoreFocus(dialogReturnFocus, id);
+      }
+
+      function wireSheetDrag(overlay) {
+        var panel = $('.sheet-panel', overlay);
+        var scrim = $('.scrim', overlay);
+        if (!panel) return;
+        var pointerId = null, startY = 0, dragging = false, offset = 0, startTime = 0;
+
+        panel.addEventListener('pointerdown', function (e) {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (e.target.closest('button, input, textarea, select, a, label, .chip-row')) return;
+          pointerId = e.pointerId; startY = e.clientY; startTime = Date.now(); dragging = false; offset = 0;
+        });
+        panel.addEventListener('pointermove', function (e) {
+          if (pointerId !== e.pointerId) return;
+          var dy = e.clientY - startY;
+          if (!dragging) {
+            if (dy > 6) {
+              dragging = true;
+              try { panel.setPointerCapture(e.pointerId); } catch (err) {}
+              overlay.classList.add('dragging');
+              panel.style.transition = 'none';
+            } else return;
+          }
+          offset = Math.max(0, dy);
+          panel.style.transform = 'translateY(' + offset + 'px)';
+          if (scrim) scrim.style.opacity = String(Math.max(0, 1 - offset / 400));
+        });
+        function endDrag(e) {
+          if (pointerId !== e.pointerId) return;
+          pointerId = null;
+          if (!dragging) return;
+          dragging = false;
+          overlay.classList.remove('dragging');
+          var elapsed = Math.max(1, Date.now() - startTime);
+          var velocity = offset / elapsed;
+          if (offset > 200 || (offset > 48 && velocity > 0.6)) {
+            panel.style.transition = 'transform 200ms ease-in';
+            panel.style.transform = 'translateY(100%)';
+            if (scrim) { scrim.style.transition = 'opacity 200ms ease-in'; scrim.style.opacity = '0'; }
+            setTimeout(function () {
+              overlay.hidden = true;
+              overlay.classList.remove('open');
+              resetSheetInline(overlay);
+              if (scrim) scrim.style.transition = '';
+              var id = overlay.id.replace('overlay-', '');
+              restoreFocus(sheetReturnFocus, id);
+            }, 205);
+          } else {
+            panel.style.transition = 'transform 200ms ease-out';
+            panel.style.transform = 'translateY(0)';
+            if (scrim) scrim.style.opacity = '1';
+            setTimeout(function () {
+              resetSheetInline(overlay);
+            }, 210);
+          }
+        }
+        panel.addEventListener('pointerup', endDrag);
+        panel.addEventListener('pointercancel', endDrag);
+      }
+
+      /* ── Navigation ─────────────────────────────────────────────── */
+      var SCREEN_MAP = {
+        dashboard: 'screen-dashboard', scriptCreator: 'screen-script-creator', editor: 'screen-editor',
+        processing: 'screen-processing', settings: 'screen-settings', voicePicker: 'screen-voice-picker',
+        soundConfig: 'screen-sound-config', apiKeyHelp: 'screen-api-key-help', openSource: 'screen-open-source'
+      };
+      function go(route, opts) {
+        opts = opts || {};
+        if (!opts.replace && state.route && state.route !== route) state.history.push(state.route);
+        state.route = route;
+        renderRoute(route, opts);
+      }
+      function back() {
+        var prev = state.history.pop() || 'dashboard';
+        state.route = prev;
+        renderRoute(prev, {});
+      }
+      function resetTo(route) {
+        state.history = [];
+        state.route = route;
+        renderRoute(route, {});
+      }
+      function resetVoicePreview() {
+        clearInterval(state.previewTimer);
+        state.previewTimer = null;
+        state.previewPlaying = false;
+        state.previewProgress = 0;
+        state.previewVoiceId = null;
+      }
+      function renderRoute(route, opts) {
+        opts = opts || {};
+        if (route !== 'voicePicker') resetVoicePreview();
+        var target = SCREEN_MAP[route] || 'screen-dashboard';
+        $$('.screen', app).forEach(function (s) { if (s.id !== target) s.hidden = true; });
+        var el = document.getElementById(target);
+        if (el) el.hidden = false;
+        if (route === 'dashboard') renderDashboard();
+        else if (route === 'editor') renderEditor();
+        else if (route === 'settings') { renderSettings(); if (opts.scrollToApiKey) highlightApiKey(); }
+        else if (route === 'voicePicker') renderVoicePicker();
+        else if (route === 'soundConfig') renderSoundConfig();
+        else if (route === 'processing') renderProcessing();
+        else if (route === 'openSource') renderOpenSource();
+        else if (route === 'apiKeyHelp') { var sc = $('#help-scroll'); if (sc) sc.scrollTop = 0; }
+      }
+
+      /* ── Dashboard ──────────────────────────────────────────────── */
+      function renderDashboard() {
+        var list = $('#script-list');
+        var empty = $('#dashboard-empty');
+        list.textContent = '';
+        if (state.scripts.length === 0) {
+          list.hidden = true; empty.hidden = false; return;
+        }
+        list.hidden = false; empty.hidden = true;
+        state.scripts.forEach(function (s) { list.appendChild(buildScriptRow(s)); });
+      }
+      function buildScriptRow(script) {
+        var row = document.createElement('div');
+        row.className = 'swipe-row';
+        row.dataset.id = script.id;
+
+        var bg = document.createElement('div');
+        bg.className = 'swipe-bg';
+        bg.dataset.dir = 'end';
+        bg.innerHTML = iconSvg('filled-delete', 24);
+        var bgIcon = bg.firstElementChild;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'script-row';
+        btn.setAttribute('aria-label', summaryOf(script.text) + ' — open in Editor');
+        var lead = document.createElement('span');
+        lead.innerHTML = iconSvg('filled-article', 48);
+        var textWrap = document.createElement('span');
+        textWrap.className = 'script-text';
+        var title = document.createElement('span');
+        title.className = 't-subtitle1 script-title od-clamp-2';
+        title.textContent = summaryOf(script.text);
+        var time = document.createElement('span');
+        time.className = 't-caption script-time';
+        time.textContent = formatTime(script.createdAt);
+        textWrap.append(title, time);
+        btn.append(lead.firstElementChild, textWrap);
+
+        row.append(bg, btn);
+        wireSwipe(row, btn, bg, bgIcon, script.id);
+        btn.addEventListener('click', function () {
+          if (Date.now() - state.lastDragEnd < 320) return;
+          state.editorScriptId = script.id;
+          state.editorTab = 'Reading';
+          go('editor');
+        });
+        return row;
+      }
+      function wireSwipe(row, btn, bg, bgIcon, id) {
+        var pointerId = null, startX = 0, startY = 0, dragging = false, dx = 0;
+        row.addEventListener('pointerdown', function (e) {
+          if (e.button !== undefined && e.button !== 0) return;
+          pointerId = e.pointerId; startX = e.clientX; startY = e.clientY; dragging = false; dx = 0;
+        });
+        row.addEventListener('pointermove', function (e) {
+          if (pointerId !== e.pointerId) return;
+          var mx = e.clientX - startX, my = e.clientY - startY;
+          if (!dragging) {
+            if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) {
+              dragging = true;
+              try { row.setPointerCapture(e.pointerId); } catch (err) {}
+            } else return;
+          }
+          dx = mx;
+          btn.style.transform = 'translateX(' + dx + 'px)';
+          var width = row.clientWidth || 1;
+          var reveal = Math.min(Math.abs(dx) / (width * 0.33), 1);
+          bg.dataset.dir = dx < 0 ? 'end' : 'start';
+          bgIcon.style.transform = 'scale(' + (0.8 + reveal * 0.4).toFixed(2) + ')';
+        });
+        function finish(e) {
+          if (pointerId !== e.pointerId) return;
+          pointerId = null;
+          if (!dragging) return;
+          dragging = false;
+          state.lastDragEnd = Date.now();
+          var width = row.clientWidth || 1;
+          if (Math.abs(dx) > width * 0.33) {
+            var dir = dx < 0 ? -1 : 1;
+            btn.style.transition = 'transform 160ms ease-in';
+            btn.style.transform = 'translateX(' + (dir * width) + 'px)';
+            bg.dataset.dir = dir < 0 ? 'end' : 'start';
+            bgIcon.style.transform = 'scale(1.2)';
+            setTimeout(function () { removeScript(id); }, 300);
+          } else {
+            btn.style.transition = 'transform 200ms ease-out';
+            btn.style.transform = 'translateX(0)';
+            bgIcon.style.transform = '';
+            setTimeout(function () { btn.style.transition = ''; btn.style.transform = ''; }, 210);
+          }
+        }
+        row.addEventListener('pointerup', finish);
+        row.addEventListener('pointercancel', finish);
+      }
+      function removeScript(id) {
+        state.scripts = state.scripts.filter(function (s) { return s.id !== id; });
+        renderDashboard();
+      }
+
+      /* ── Script creator ─────────────────────────────────────────── */
+      function openCreator() {
+        state.creatorDraft = '';
+        var input = $('#creator-input');
+        input.value = '';
+        $('#creator-save').disabled = true;
+        $('#creator-placeholder').hidden = false;
+        go('scriptCreator');
+        setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      }
+      function syncCreator() {
+        var input = $('#creator-input');
+        state.creatorDraft = input.value;
+        var empty = input.value.length === 0;
+        $('#creator-placeholder').hidden = !empty;
+        $('#creator-save').disabled = empty;
+      }
+      function clipboardText() {
+        return new Promise(function (resolve) {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(function (text) {
+              resolve(text && text.trim() ? text.trim() : 'The quick brown fox jumps over the lazy dog.');
+            }).catch(function () {
+              resolve('The quick brown fox jumps over the lazy dog.');
+            });
+          } else {
+            resolve('The quick brown fox jumps over the lazy dog.');
+          }
+        });
+      }
+
+      /* ── Editor ─────────────────────────────────────────────────── */
+      function currentScript() {
+        return state.scripts.find(function (s) { return s.id === state.editorScriptId; }) || state.scripts[0] || null;
+      }
+      function renderEditor() {
+        var script = currentScript();
+        var text = script ? script.text : '';
+        $('#editor-text').textContent = text;
+        var phrases = text.split(/[ \n]/).filter(function (p) { return p.trim().length > 0; });
+        var flow = $('#editor-phrases');
+        flow.textContent = '';
+        phrases.forEach(function (p) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn outlined';
+          b.textContent = p;
+          flow.appendChild(b);
+        });
+        $$('#screen-editor .tab').forEach(function (t) {
+          var sel = t.dataset.tab === state.editorTab;
+          t.classList.toggle('selected', sel);
+          t.setAttribute('aria-selected', sel ? 'true' : 'false');
+          t.tabIndex = sel ? 0 : -1;
+        });
+        $('#editor-tab-indicator').style.transform = state.editorTab === 'Reading' ? 'translateX(0)' : 'translateX(100%)';
+        $('#editor-reading').hidden = state.editorTab !== 'Reading';
+        $('#editor-dictation').hidden = state.editorTab !== 'Dictation';
+        $('#editor-export-fab').hidden = phrases.length === 0;
+      }
+      function ensureVoicesLoaded() {
+        if (!state.apiKey) return;
+        if (!state.voicesLoaded) {
+          state.voicesLoaded = true;
+          state.availableVoiceIds = new Set(['rachel', 'adam', 'charlotte']);
+          state.quota = '87655/100000';
+        }
+      }
+      function isValidKey() { return typeof state.apiKey === 'string' && state.apiKey.indexOf('sk_') === 0; }
+      function onEditorExport() {
+        var fab = $('#editor-export-fab');
+        if (!state.apiKey) { openSheet('api-key-required', fab); return; }
+        ensureVoicesLoaded();
+        if (!state.availableVoiceIds || state.availableVoiceIds.size === 0) {
+          go('voicePicker');
+          return;
+        }
+        state.exportCfg.mode = state.editorTab;
+        state.exportCfg.voiceId = null;
+        renderExportSheet();
+        openSheet('export-config', fab);
+      }
+
+      /* ── Export config sheet ────────────────────────────────────── */
+      function renderExportSheet() {
+        var voices = state.voices.filter(function (v) { return state.availableVoiceIds && state.availableVoiceIds.has(v.id); });
+        var wrap = $('#export-chips');
+        wrap.textContent = '';
+        voices.forEach(function (v) {
+          var selected = state.exportCfg.voiceId === v.id;
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (selected ? ' selected' : '');
+          chip.setAttribute('role', 'radio');
+          chip.setAttribute('aria-checked', selected ? 'true' : 'false');
+          if (selected) chip.innerHTML = iconSvg('filled-check', 20);
+          var label = document.createElement('span');
+          label.textContent = v.name;
+          chip.appendChild(label);
+          chip.addEventListener('click', function () {
+            state.exportCfg.voiceId = v.id;
+            renderExportSheet();
+            var again = $('#export-chips .chip.selected');
+            if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} }
+          });
+          wrap.appendChild(chip);
+        });
+        $('#export-continue').disabled = !state.exportCfg.voiceId;
+        renderExportDictation();
+      }
+      function renderExportDictation() {
+        var wrap = $('#export-dictation');
+        var isDict = state.exportCfg.mode === 'Dictation';
+        wrap.hidden = !isDict;
+        wrap.textContent = '';
+        if (!isDict) return;
+        var cfg = state.exportCfg;
+        var row = document.createElement('div');
+        row.className = 'export-row';
+        var label = document.createElement('span');
+        label.className = 't-subtitle1 row-label';
+        label.textContent = 'Fixed silence duration';
+        var sw = document.createElement('input');
+        sw.type = 'checkbox'; sw.className = 'm-switch'; sw.checked = cfg.fixedDurationEnabled;
+        sw.setAttribute('aria-label', 'Fixed silence duration');
+        sw.addEventListener('change', function () {
+          cfg.fixedDurationEnabled = sw.checked;
+          renderExportDictation();
+          var again = $('#export-dictation .m-switch');
+          if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} }
+        });
+        row.append(label, sw);
+        wrap.appendChild(row);
+        if (cfg.fixedDurationEnabled) {
+          wrap.appendChild(buildSliderField({
+            labelText: null, ariaLabel: 'Fixed silence duration',
+            min: 0, max: 5, step: 0.01, value: cfg.fixedSilence,
+            formatValue: function (v) { return String(Math.trunc(Number(v))); },
+            onInput: function (v) { cfg.fixedSilence = v; }
+          }));
+        } else {
+          wrap.appendChild(buildSliderField({
+            labelText: 'Duration per character:', ariaLabel: 'Duration per character',
+            min: 0.1, max: 1, step: 0.01, value: cfg.silencePerChar,
+            formatValue: function (v) { return formatDecimal(v, 1); },
+            onInput: function (v) { cfg.silencePerChar = v; }
+          }));
+          wrap.appendChild(buildSliderField({
+            labelText: 'Min duration:', ariaLabel: 'Min duration',
+            min: 0, max: 5, step: 0.01, value: cfg.minDynamicDuration,
+            formatValue: function (v) { return String(Math.trunc(Number(v))); },
+            onInput: function (v) { cfg.minDynamicDuration = v; }
+          }));
+        }
+      }
+      function buildSliderField(opts) {
+        var field = document.createElement('div');
+        field.className = 'slider-field';
+        if (opts.labelText) {
+          var lab = document.createElement('span');
+          lab.className = 't-button sheet-field-label';
+          lab.style.marginTop = '8px';
+          lab.textContent = opts.labelText;
+          field.appendChild(lab);
+        }
+        var row = document.createElement('div');
+        row.className = 'export-row';
+        var input = document.createElement('input');
+        input.type = 'range'; input.className = 'm-slider';
+        input.min = String(opts.min); input.max = String(opts.max); input.step = String(opts.step);
+        input.value = String(opts.value);
+        input.setAttribute('aria-label', opts.ariaLabel);
+        var out = document.createElement('span');
+        out.className = 't-body1 slider-value';
+        var sync = function () {
+          var v = parseFloat(input.value);
+          var pct = ((v - opts.min) / (opts.max - opts.min)) * 100;
+          input.style.setProperty('--pct', pct + '%');
+          out.textContent = opts.formatValue(v) + 's';
+        };
+        input.addEventListener('input', function () { opts.onInput(parseFloat(input.value)); sync(); });
+        sync();
+        row.append(input, out);
+        field.appendChild(row);
+        return field;
+      }
+      function startExport() {
+        var mode = state.exportCfg.mode;
+        state.processing = {
+          kind: 'export',
+          successLabel: 'Export done!',
+          steps: mode === 'Dictation' ? ['Processing text-to-speech', 'Generating mp3 file'] : ['Processing text-to-speech'],
+          status: 'processing', stepIndex: 0, errorMsg: null, errorDetail: null,
+          willFail: !isValidKey(), timer: null
+        };
+        if (state.route !== 'processing') go('processing'); else renderRoute('processing');
+        runProcessing();
+      }
+
+      /* ── Settings ───────────────────────────────────────────────── */
+      function maskKey(key) {
+        if (!key) return '';
+        if (key.length <= 2) return '•'.repeat(key.length);
+        return '•'.repeat(key.length - 2) + key.slice(-2);
+      }
+      function renderSettings() {
+        $('#api-key-summary').textContent = state.apiKey ? maskKey(state.apiKey) : 'Not set';
+        $('#settings-elevenlabs-extra').hidden = !state.apiKey;
+        if (state.apiKey) {
+          $('#quota-summary').textContent = state.quota || '-/-';
+          var count = state.availableVoiceIds ? state.availableVoiceIds.size : 0;
+          $('#voice-summary').textContent = count === 0 ? 'No voices selected' : count + ' voice(s) selected';
+          $('#pref-voices').disabled = !state.voicesLoaded;
+        }
+      }
+      var highlightTimer = null;
+      function highlightApiKey() {
+        var sc = $('#settings-scroll');
+        if (sc) sc.scrollTop = 0;
+        var row = $('#pref-api-key');
+        row.classList.add('highlight');
+        clearTimeout(highlightTimer);
+        highlightTimer = setTimeout(function () { row.classList.remove('highlight'); }, 1200);
+      }
+      function syncApiKeyField() {
+        $('#apikey-field').classList.toggle('filled', $('#apikey-input').value.length > 0);
+      }
+      function openApiKeyDialog(trigger) {
+        var input = $('#apikey-input');
+        input.value = state.apiKey || '';
+        syncApiKeyField();
+        openDialog('api-key-dialog', trigger);
+        setTimeout(function () {
+          try {
+            input.focus({ preventScroll: true });
+            input.setSelectionRange(input.value.length, input.value.length);
+          } catch (e) {}
+        }, 60);
+      }
+      function confirmApiKey() {
+        var val = $('#apikey-input').value;
+        closeDialog('api-key-dialog');
+        if (val.length > 0) {
+          state.apiKey = val;
+          ensureVoicesLoaded();
+          renderSettings();
+        }
+      }
+
+      /* ── Voice picker ───────────────────────────────────────────── */
+      function renderVoicePicker() {
+        var list = $('#voice-list');
+        list.textContent = '';
+        var groups = new Map();
+        state.voices.forEach(function (v) {
+          if (!groups.has(v.accent)) groups.set(v.accent, []);
+          groups.get(v.accent).push(v);
+        });
+        groups.forEach(function (voices, accent) {
+          var group = document.createElement('div');
+          group.className = 'voice-group';
+          var head = document.createElement('div');
+          head.className = 'sticky-header t-subtitle1';
+          head.textContent = accent;
+          group.appendChild(head);
+          voices.forEach(function (v) { group.appendChild(buildVoiceItem(v)); });
+          list.appendChild(group);
+        });
+        var none = state.availableVoiceIds === null;
+        $('#voices-deselect').disabled = none;
+        $('#voices-selectall').disabled = none;
+        renderPreviewBar();
+      }
+      function buildVoiceItem(v) {
+        var item = document.createElement('div');
+        item.className = 'voice-item';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'list-item';
+        btn.setAttribute('aria-label', 'Preview ' + v.name);
+        var textWrap = document.createElement('span');
+        textWrap.className = 'od-field od-fill';
+        var name = document.createElement('span');
+        name.className = 't-body1';
+        name.textContent = v.flag + ' ' + v.name;
+        var meta = document.createElement('span');
+        meta.className = 't-body1 voice-meta';
+        meta.textContent = v.meta;
+        textWrap.append(name, meta);
+        btn.appendChild(textWrap);
+        btn.addEventListener('click', function () {
+          state.previewVoiceId = v.id;
+          state.previewPlaying = true;
+          state.previewProgress = 0;
+          startPreviewTimer();
+          $('#voice-preview-bar').hidden = false;
+          renderPreviewBar();
+        });
+        var hit = document.createElement('label');
+        hit.className = 'checkbox-hit';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'm-checkbox';
+        cb.checked = !!(state.availableVoiceIds && state.availableVoiceIds.has(v.id));
+        cb.setAttribute('aria-label', 'Select ' + v.name);
+        cb.addEventListener('change', function () {
+          if (!state.availableVoiceIds) state.availableVoiceIds = new Set();
+          if (cb.checked) state.availableVoiceIds.add(v.id);
+          else state.availableVoiceIds.delete(v.id);
+        });
+        hit.appendChild(cb);
+        item.append(btn, hit);
+        return item;
+      }
+      function currentPreviewVoice() {
+        return state.voices.find(function (v) { return v.id === state.previewVoiceId; }) || null;
+      }
+      function startPreviewTimer() {
+        clearInterval(state.previewTimer);
+        state.previewTimer = setInterval(function () {
+          if (!state.previewPlaying) return;
+          state.previewProgress = Math.min(1, state.previewProgress + 1 / 60);
+          updatePreviewArc();
+          if (state.previewProgress >= 1) {
+            state.previewProgress = 1;
+            state.previewPlaying = false;
+            clearInterval(state.previewTimer);
+            state.previewTimer = null;
+            renderPreviewBar();
+          }
+        }, 100);
+      }
+      function updatePreviewArc() {
+        var play = $('#preview-play');
+        if (!play) return;
+        var arc = $('.play-arc', play);
+        if (!arc) return;
+        var c = 2 * Math.PI * 10;
+        arc.setAttribute('stroke-dasharray', String(c));
+        arc.setAttribute('stroke-dashoffset', String(c * (1 - state.previewProgress)));
+      }
+      function renderPreviewBar() {
+        var bar = $('#voice-preview-bar');
+        var v = currentPreviewVoice();
+        if (!v) { bar.hidden = true; bar.textContent = ''; return; }
+        bar.hidden = false;
+        bar.textContent = '';
+        var flag = document.createElement('span');
+        flag.className = 't-h5 preview-flag';
+        flag.textContent = v.flag;
+        var info = document.createElement('span');
+        info.className = 'preview-info';
+        var nm = document.createElement('span');
+        nm.className = 't-body1 preview-name';
+        nm.textContent = v.name;
+        var mt = document.createElement('span');
+        mt.className = 't-caption preview-meta';
+        mt.textContent = v.meta;
+        info.append(nm, mt);
+        var play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'icon-btn play-btn';
+        play.id = 'preview-play';
+        play.setAttribute('aria-label', state.previewPlaying ? 'Pause preview' : 'Play preview');
+        play.innerHTML = '<svg class="play-ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="play-track" cx="12" cy="12" r="10"></circle><circle class="play-arc" cx="12" cy="12" r="10"></circle></svg>' +
+          iconSvg(state.previewPlaying ? 'filled-pause' : 'filled-play_arrow', 16, 'play-glyph');
+        updatePreviewArc();
+        play.addEventListener('click', function () {
+          if (state.previewPlaying) {
+            state.previewPlaying = false;
+          } else {
+            if (state.previewProgress >= 1) state.previewProgress = 0;
+            state.previewPlaying = true;
+            startPreviewTimer();
+          }
+          renderPreviewBar();
+        });
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'icon-btn preview-close';
+        close.setAttribute('aria-label', 'Close preview');
+        close.innerHTML = iconSvg('outlined-keyboard_arrow_down', 24);
+        close.addEventListener('click', function () {
+          state.previewPlaying = false;
+          clearInterval(state.previewTimer);
+          state.previewTimer = null;
+          state.previewVoiceId = null;
+          state.previewProgress = 0;
+          renderPreviewBar();
+        });
+        bar.append(flag, info, play, close);
+      }
+
+      /* ── Sound Effect config ────────────────────────────────────── */
+      function renderSoundConfig() {
+        var s = state.sound;
+        var ta = $('#sound-prompt');
+        if (ta.value !== s.prompt) ta.value = s.prompt;
+        $('#sound-placeholder').hidden = s.prompt.length > 0;
+        $('#sound-duration-label').textContent = s.autoDuration ? 'Auto' : formatDecimal(s.duration, 2) + 's';
+        $('#sound-influence-label').textContent = formatDecimal(s.influence, 2);
+        var durBtn = $('#sound-duration-btn');
+        var infBtn = $('#sound-influence-btn');
+        durBtn.classList.toggle('selected', s.panel === 'Duration');
+        durBtn.setAttribute('aria-pressed', s.panel === 'Duration' ? 'true' : 'false');
+        infBtn.classList.toggle('selected', s.panel === 'PromptInfluence');
+        infBtn.setAttribute('aria-pressed', s.panel === 'PromptInfluence' ? 'true' : 'false');
+        $('#sound-generate-btn').disabled = s.prompt.trim().length === 0;
+        renderSoundPanel();
+      }
+      function renderSoundPanel() {
+        var s = state.sound;
+        var panel = $('#sound-config-panel');
+        panel.textContent = '';
+        if (s.panel === 'None') { panel.hidden = true; return; }
+        panel.hidden = false;
+        if (s.panel === 'Duration') panel.appendChild(buildDurationPanel());
+        else panel.appendChild(buildInfluencePanel());
+      }
+      function buildDurationPanel() {
+        var s = state.sound;
+        var col = document.createElement('div');
+        col.className = 'sound-panel';
+        col.style.gap = '4px';
+        var title = document.createElement('span');
+        title.className = 't-subtitle1 sound-panel-title';
+        title.textContent = 'Duration';
+        col.appendChild(title);
+
+        var row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.padding = '0 8px';
+        var sw = document.createElement('input');
+        sw.type = 'checkbox';
+        sw.className = 'm-switch';
+        sw.checked = s.autoDuration;
+        sw.style.marginLeft = '0';
+        sw.setAttribute('aria-label', 'Automatically pick the best duration');
+        sw.addEventListener('change', function () {
+          s.autoDuration = sw.checked;
+          renderSoundConfig();
+          var again = $('#sound-config-panel .m-switch');
+          if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} }
+        });
+        var swLabel = document.createElement('span');
+        swLabel.className = 't-body2';
+        swLabel.textContent = 'Automatically pick the best duration';
+        row.append(sw, swLabel);
+        col.appendChild(row);
+
+        var box = document.createElement('div');
+        box.style.position = 'relative';
+        var labels = document.createElement('div');
+        labels.className = 'slider-labels';
+        var l = document.createElement('span'); l.className = 't-overline'; l.textContent = '0.5s';
+        var mid = document.createElement('span'); mid.className = 'od-fill';
+        var r = document.createElement('span'); r.className = 't-overline'; r.textContent = '22s';
+        labels.append(l, mid, r);
+        box.appendChild(labels);
+
+        var slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 'm-slider';
+        slider.min = '0.5'; slider.max = '22'; slider.step = '0.01';
+        slider.value = String(s.duration);
+        slider.disabled = s.autoDuration;
+        slider.setAttribute('aria-label', 'Duration in seconds');
+        slider.style.marginTop = '4px';
+        var syncSlider = function () {
+          var v = parseFloat(slider.value);
+          slider.style.setProperty('--pct', ((v - 0.5) / 21.5 * 100) + '%');
+        };
+        slider.addEventListener('input', function () {
+          s.duration = parseFloat(slider.value);
+          syncSlider();
+          $('#sound-duration-label').textContent = formatDecimal(s.duration, 2) + 's';
+        });
+        syncSlider();
+        box.appendChild(slider);
+        col.appendChild(box);
+        return col;
+      }
+      function buildInfluencePanel() {
+        var s = state.sound;
+        var col = document.createElement('div');
+        col.className = 'sound-panel';
+        col.style.gap = '8px';
+        var title = document.createElement('span');
+        title.className = 't-subtitle1 sound-panel-title';
+        title.textContent = 'Prompt Influence';
+        col.appendChild(title);
+        var desc = document.createElement('span');
+        desc.className = 't-body2 sound-panel-title';
+        desc.style.color = 'var(--m-on-surface-60)';
+        desc.textContent = 'Slide the scale to make your generation perfectly adhere to your prompt or allow for a little creativity.';
+        col.appendChild(desc);
+
+        var box = document.createElement('div');
+        var labels = document.createElement('div');
+        labels.className = 'slider-labels';
+        var l = document.createElement('span'); l.className = 't-overline'; l.textContent = 'More creative';
+        var mid = document.createElement('span'); mid.className = 'od-fill';
+        var r = document.createElement('span'); r.className = 't-overline'; r.textContent = 'Follow Prompt';
+        labels.append(l, mid, r);
+        box.appendChild(labels);
+
+        var slider = document.createElement('input');
+        slider.type = 'range';
+        slider.className = 'm-slider';
+        slider.min = '0'; slider.max = '1'; slider.step = '0.01';
+        slider.value = String(s.influence);
+        slider.setAttribute('aria-label', 'Prompt influence');
+        slider.style.marginTop = '4px';
+        var syncSlider = function () {
+          slider.style.setProperty('--pct', (parseFloat(slider.value) * 100) + '%');
+        };
+        slider.addEventListener('input', function () {
+          s.influence = parseFloat(slider.value);
+          syncSlider();
+          $('#sound-influence-label').textContent = formatDecimal(s.influence, 2);
+        });
+        syncSlider();
+        box.appendChild(slider);
+        col.appendChild(box);
+        return col;
+      }
+      function startGeneration() {
+        state.processing = {
+          kind: 'sound', successLabel: 'Generate done!', steps: ['Generating...'],
+          status: 'processing', stepIndex: 0, errorMsg: null, errorDetail: null,
+          willFail: !isValidKey(), timer: null
+        };
+        if (state.route !== 'processing') go('processing'); else renderRoute('processing');
+        runProcessing();
+      }
+      function startIsolation() {
+        state.processing = {
+          kind: 'isolation', successLabel: 'Denoise done!', steps: ['remove background noise'],
+          status: 'processing', stepIndex: 0, errorMsg: null, errorDetail: null,
+          willFail: !isValidKey(), timer: null
+        };
+        if (state.route !== 'processing') go('processing'); else renderRoute('processing');
+        runProcessing();
+      }
+
+      /* ── Processing / result view ───────────────────────────────── */
+      function runProcessing() {
+        var p = state.processing;
+        if (!p) return;
+        clearTimeout(p.timer);
+        p.status = 'processing';
+        p.stepIndex = 0;
+        renderProcessing();
+        var tick = function () {
+          if (p.willFail) {
+            p.timer = setTimeout(function () {
+              p.status = 'failed';
+              p.errorMsg = p.kind === 'export' ? 'TTS Failed' : (p.kind === 'sound' ? 'Generation failed' : 'Denoise failed');
+              p.errorDetail = state.apiKey ? 'Invalid API key. Check your key in Settings.' : 'API key is missing.';
+              renderProcessing();
+            }, 1600);
+            return;
+          }
+          p.timer = setTimeout(function () {
+            if (p.stepIndex < p.steps.length - 1) {
+              p.stepIndex += 1;
+              renderProcessing();
+              tick();
+            } else {
+              p.status = 'success';
+              renderProcessing();
+            }
+          }, p.kind === 'export' ? 1600 : 1800);
+        };
+        tick();
+      }
+      function retryProcessing() {
+        var p = state.processing;
+        if (!p) return;
+        p.willFail = !isValidKey();
+        runProcessing();
+      }
+      function renderProcessing() {
+        var p = state.processing;
+        var root = $('#processing-root');
+        root.textContent = '';
+        if (!p) return;
+        var col = document.createElement('div');
+        col.className = 'proc-col';
+        if (p.status === 'processing') {
+          col.innerHTML = '<svg class="spinner" viewBox="0 0 112 112" role="progressbar" aria-label="Processing">' +
+            '<circle cx="56" cy="56" r="48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="90 212"></circle></svg>';
+          var tw = document.createElement('div');
+          tw.className = 'proc-text-wrap';
+          var lab = document.createElement('span');
+          lab.className = 't-h6 proc-label';
+          lab.textContent = p.steps[p.stepIndex];
+          tw.appendChild(lab);
+          col.appendChild(tw);
+        } else if (p.status === 'success') {
+          var icon = document.createElement('span');
+          icon.className = 'proc-hero-icon';
+          icon.innerHTML = iconSvg('filled-audio_file', 112);
+          var done = document.createElement('span');
+          done.className = 't-h6 proc-label';
+          done.textContent = p.successLabel;
+          var actions = document.createElement('div');
+          actions.className = 'proc-actions';
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button'; openBtn.className = 'btn block'; openBtn.textContent = 'Open with other app';
+          openBtn.addEventListener('click', function () { toast('Opening the exported audio file…'); });
+          var shareBtn = document.createElement('button');
+          shareBtn.type = 'button'; shareBtn.className = 'btn outlined block'; shareBtn.textContent = 'Share to other app';
+          shareBtn.addEventListener('click', function () { toast('Sharing the exported audio file…'); });
+          actions.append(openBtn, shareBtn);
+          col.append(icon, done, actions);
+        } else {
+          var emo = document.createElement('span');
+          emo.className = 't-h4 proc-label';
+          emo.textContent = '_(:з」∠)_';
+          var fail = document.createElement('div');
+          fail.className = 'proc-fail-text';
+          var msg = document.createElement('span');
+          msg.className = 't-h6 proc-label';
+          msg.textContent = p.errorMsg || 'Unknown error';
+          var detail = document.createElement('span');
+          detail.className = 't-body1 proc-err-detail';
+          detail.textContent = p.errorDetail || '';
+          fail.append(msg, detail);
+          var retryWrap = document.createElement('div');
+          retryWrap.className = 'proc-retry';
+          var retry = document.createElement('button');
+          retry.type = 'button'; retry.className = 'btn block'; retry.textContent = 'Retry';
+          retry.addEventListener('click', retryProcessing);
+          retryWrap.appendChild(retry);
+          col.append(emo, fail, retryWrap);
+        }
+        root.appendChild(col);
+      }
+
+      /* ── Open source licenses (subset of aboutlibraries.json) ───── */
+      var OSS_LIBS = [
+        ['SQLDelight Android Driver', '2.4.1'],
+        ['SQLDelight JDBC Driver', '2.4.1'],
+        ['SQLDelight Native Driver', '2.4.1'],
+        ['SQLDelight Multiplatform Runtime (Experimental)', '2.4.1'],
+        ['SQLDelight SQLite Driver', '2.4.1'],
+        ['SQLiter Native', '1.3.3'],
+        ['Stately', '2.1.0'],
+        ['com.github.foodiestudio:sugar', '1.0.2'],
+        ['naman14/TAndroidLame', '1.1'],
+        ['Compose Stability Analyzer Runtime', '0.7.1']
+      ];
+      function renderOpenSource() {
+        var list = $('#oss-list');
+        if (list.childElementCount) return;
+        OSS_LIBS.forEach(function (row) {
+          var item = document.createElement('div');
+          item.className = 'oss-item';
+          var n = document.createElement('span');
+          n.className = 't-body1 oss-name';
+          n.textContent = row[0];
+          var m = document.createElement('span');
+          m.className = 't-caption oss-meta';
+          m.textContent = row[1];
+          item.append(n, m);
+          list.appendChild(item);
+        });
+      }
+
+      /* ── Event wiring ───────────────────────────────────────────── */
+      function wireEvents() {
+        /* Dashboard */
+        $('#open-settings-btn').addEventListener('click', function () { go('settings'); });
+        $('#fab-new').addEventListener('click', openCreator);
+        $('#fab-noise').addEventListener('click', function () { go('soundConfig'); });
+        $('#fab-isolation').addEventListener('click', function () { openSheet('audio-isolation', $('#fab-isolation')); });
+
+        /* Creator */
+        $('#creator-back').addEventListener('click', function () { back(); });
+        $('#creator-input').addEventListener('input', syncCreator);
+        $('#creator-save').addEventListener('click', function () {
+          if (state.creatorDraft.length === 0) return;
+          state.scripts.push({ id: 's' + Date.now(), text: state.creatorDraft, createdAt: new Date() });
+          resetTo('dashboard');
+        });
+        $('#creator-paste').addEventListener('click', function () {
+          clipboardText().then(function (text) {
+            var input = $('#creator-input');
+            input.value = text.slice(0, 10000);
+            syncCreator();
+            try { input.focus({ preventScroll: true }); } catch (e) {}
+          });
+        });
+        $('#creator-import').addEventListener('click', function () { openDialog('import-dialog', $('#creator-import')); });
+        $('#import-cancel').addEventListener('click', function () { closeDialog('import-dialog'); });
+        $('#import-confirm').addEventListener('click', function () {
+          var replaceNl = $('#import-replace').checked;
+          var text = 'Meeting notes\nAction items:\n1. Finalize the launch script\n2. Record the voice-over';
+          if (replaceNl) text = text.replace(/\n/g, ' ');
+          var input = $('#creator-input');
+          input.value = text;
+          syncCreator();
+          closeDialog('import-dialog');
+          try { input.focus({ preventScroll: true }); } catch (e) {}
+        });
+
+        /* Editor */
+        $('#editor-back').addEventListener('click', function () { back(); });
+        $$('#screen-editor .tab').forEach(function (t) {
+          t.addEventListener('click', function () {
+            state.editorTab = t.dataset.tab;
+            renderEditor();
+          });
+          t.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              state.editorTab = state.editorTab === 'Reading' ? 'Dictation' : 'Reading';
+              renderEditor();
+              var sel = $('#screen-editor .tab.selected');
+              if (sel) sel.focus();
+            }
+          });
+        });
+        $('#editor-export-fab').addEventListener('click', onEditorExport);
+        $('#export-continue').addEventListener('click', function () {
+          if (!state.exportCfg.voiceId) return;
+          closeSheetNow('export-config');
+          startExport();
+        });
+        $('#proc-back').addEventListener('click', function () {
+          var p = state.processing;
+          if (p) clearTimeout(p.timer);
+          if (p && p.status === 'success') resetTo('dashboard');
+          else back();
+        });
+
+        /* Settings */
+        $('#settings-back').addEventListener('click', function () { back(); });
+        var prefKey = $('#pref-api-key');
+        prefKey.addEventListener('click', function (e) {
+          if (e.target.closest('#api-key-launch')) return;
+          openApiKeyDialog(prefKey);
+        });
+        prefKey.addEventListener('keydown', function (e) {
+          if (e.target.closest('#api-key-launch')) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openApiKeyDialog(prefKey);
+          }
+        });
+        $('#api-key-launch').addEventListener('click', function (e) {
+          e.stopPropagation();
+          openExternal('https://elevenlabs.io/app/developers/api-keys');
+        });
+        $('#pref-voices').addEventListener('click', function () { go('voicePicker'); });
+        $('#pref-license').addEventListener('click', function () { go('openSource'); });
+        $('#pref-privacy').addEventListener('click', function () { openExternal('https://kkoshin.github.io/Muse/privacy-policy.html'); });
+        $('#pref-feedback').addEventListener('click', function () { openExternal('https://github.com/kkoshin/Muse/issues'); });
+        $('#pref-telegram').addEventListener('click', function () { openExternal('https://t.me/muse_app'); });
+        $('#pref-version').addEventListener('click', function () { openExternal('https://github.com/kkoshin/Muse/releases'); });
+        $('#apikey-input').addEventListener('input', syncApiKeyField);
+        $('#apikey-input').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); confirmApiKey(); }
+        });
+        $('#apikey-cancel').addEventListener('click', function () { closeDialog('api-key-dialog'); });
+        $('#apikey-confirm').addEventListener('click', confirmApiKey);
+
+        /* Voice picker */
+        $('#voices-back').addEventListener('click', function () { back(); });
+        $('#voices-deselect').addEventListener('click', function () {
+          state.availableVoiceIds = new Set();
+          renderVoicePicker();
+        });
+        $('#voices-selectall').addEventListener('click', function () {
+          state.availableVoiceIds = new Set(state.voices.map(function (v) { return v.id; }));
+          renderVoicePicker();
+        });
+
+        /* Sound Effect */
+        $('#sound-back').addEventListener('click', function () { back(); });
+        var soundPrompt = $('#sound-prompt');
+        soundPrompt.addEventListener('input', function () {
+          state.sound.prompt = soundPrompt.value;
+          $('#sound-placeholder').hidden = soundPrompt.value.length > 0;
+          $('#sound-generate-btn').disabled = soundPrompt.value.trim().length === 0;
+        });
+        $('#sound-paste').addEventListener('click', function () {
+          clipboardText().then(function (text) {
+            state.sound.prompt = text;
+            soundPrompt.value = text;
+            renderSoundConfig();
+            try { soundPrompt.focus({ preventScroll: true }); } catch (e) {}
+          });
+        });
+        $('#sound-duration-btn').addEventListener('click', function () {
+          state.sound.panel = state.sound.panel === 'Duration' ? 'None' : 'Duration';
+          renderSoundConfig();
+        });
+        $('#sound-influence-btn').addEventListener('click', function () {
+          state.sound.panel = state.sound.panel === 'PromptInfluence' ? 'None' : 'PromptInfluence';
+          renderSoundConfig();
+        });
+        $('#sound-generate-btn').addEventListener('click', function () {
+          if (state.sound.prompt.trim().length === 0) return;
+          if (!state.apiKey) { openSheet('api-key-required', $('#sound-generate-btn')); return; }
+          startGeneration();
+        });
+
+        /* API key help & open source */
+        $('#help-back').addEventListener('click', function () { back(); });
+        $('#help-go-settings').addEventListener('click', function () { go('settings', { scrollToApiKey: true }); });
+        $$('.help-link').forEach(function (b) {
+          b.addEventListener('click', function () { openExternal(b.dataset.url); });
+        });
+        $('#oss-back').addEventListener('click', function () { back(); });
+
+        /* API key required sheet */
+        $('#apikey-sheet-settings').addEventListener('click', function () {
+          closeSheetNow('api-key-required');
+          go('settings', { scrollToApiKey: true });
+        });
+        $('#apikey-sheet-help').addEventListener('click', function () {
+          closeSheetNow('api-key-required');
+          go('apiKeyHelp');
+        });
+
+        /* Audio isolation preview sheet */
+        $('#iso-play').addEventListener('click', function () {
+          var btn = $('#iso-play');
+          var usingPause = btn.getAttribute('data-playing') === '1';
+          btn.setAttribute('data-playing', usingPause ? '0' : '1');
+          btn.setAttribute('aria-label', usingPause ? 'Play audio preview' : 'Pause audio preview');
+          btn.innerHTML = iconSvg(usingPause ? 'filled-play_arrow' : 'filled-pause', 24);
+        });
+        $('#iso-remove-noise').addEventListener('click', function () {
+          closeSheetNow('audio-isolation');
+          if (!state.apiKey) {
+            openSheet('api-key-required', $('#fab-isolation'));
+          } else {
+            startIsolation();
+          }
+        });
+
+        /* Scrim dismiss + draggable sheets */
+        $$('[data-dismiss-sheet]').forEach(function (scrim) {
+          scrim.addEventListener('click', function () { closeSheet(scrim.dataset.dismissSheet); });
+        });
+        $$('[data-dismiss-dialog]').forEach(function (scrim) {
+          scrim.addEventListener('click', function () { closeDialog(scrim.dataset.dismissDialog); });
+        });
+        $$('.sheet-overlay').forEach(function (overlay) {
+          if ($('[data-draggable-sheet]', overlay)) wireSheetDrag(overlay);
+        });
+
+        /* Global Escape key */
+        document.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          var openDialogs = $$('.dialog-overlay').filter(function (o) { return !o.hidden; });
+          if (openDialogs.length) {
+            var d = openDialogs[openDialogs.length - 1];
+            closeDialog(d.id.replace('overlay-', ''));
+            e.preventDefault();
+            return;
+          }
+          var openSheets = $$('.sheet-overlay').filter(function (o) { return !o.hidden; });
+          if (openSheets.length) {
+            var s = openSheets[openSheets.length - 1];
+            closeSheet(s.id.replace('overlay-', ''));
+            e.preventDefault();
+          }
+        });
+      }
+
+      function init() {
+        wireEvents();
+        renderRoute('dashboard');
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
