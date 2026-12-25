@@ -1,10 +1,11 @@
-# Muse 设计稿（Open Design 原型）
+# Muse 设计稿（Open Design 原型与 FigCraft 工程）
 
-这个目录是 Open Design 里做的 Muse 可交互原型的**版本化快照**，和代码一起放在 GitHub 上。
+这个目录是 Muse 设计稿的**版本化快照**，和代码一起放在 GitHub 上：`index.html` 是可交互原型，`figcraft/` 下是 FigCraft 可编辑工程文件。
 
 - `index.html`：单文件可交互原型（内联 CSS/JS/SVG 图标，浅色/深色跟随系统），直接用浏览器打开即可；
 - `DESIGN.md`：设计规范（色彩、字阶、间距、组件、动效、文案、已知偏差）；
-- `assets/fonts/Roboto-latin.woff2`：原型使用的字体，保证截图与 Android 上的 Roboto 一致。
+- `assets/fonts/Roboto-latin.woff2`：原型使用的字体，保证截图与 Android 上的 Roboto 一致；
+- `figcraft/muse-design-system.figcraft`：FigCraft 可编辑工程文件（变量、文本样式、组件样式板与 31 个界面/状态；二进制 ZIP，说明见下）。
 
 在线查看（GitHub Pages，`docs/**` 有改动推送到 `main` 就会自动发布）：
 
@@ -28,6 +29,17 @@
 | 0.2.2 (9) | [`0.2.2`](https://github.com/kkoshin/Muse/releases/tag/0.2.2)（设计稿在该 tag 之后补入） | 初始基线：按 0.2.2 现状 1:1 复现 Projects、Editor、New project、Setting、Voices、Sound Effect、About API Key、Open Source、Processing 及 5 个弹层，浅/深色 | `b6f9acd9-6cd6-493d-b364-99d3c7cd5d80` |
 
 > 说明：基线是在 tag `0.2.2` 打完之后才入库的，所以 tag `0.2.2` 里还没有 `docs/design`；从下一个版本开始 tag 会包含对应设计稿。
+
+## FigCraft 工程文件
+
+- `figcraft/muse-design-system.figcraft` 是 FigCraft 里维护的设计系统和界面稿快照，包含：
+  - `01 · Foundations`：色彩、透明度、字阶、间距/圆角、组件样式板；
+  - `02 · Guidelines`：提取说明与 Review 清单（Markdown 文档）；
+  - `03 · Screens`：31 个界面/弹层/状态，按 7 个 Section 分组（Projects、Editor、Export、Sound Effect、Audio Isolation、Settings & Voices、Crash Logs）。
+- **明暗主题**：`03 · Screens` 只维护一套画面，所有颜色绑定变量。查看 Dark 时选中该页面，把 `Muse · Color` 的模式切换为 `Dark`（单屏可单独覆盖 mode）；重置为 `Auto` / `Light` 即回到浅色。
+- **文件性质**：`.figcraft` 是二进制 ZIP（内含 `document.json` + `thumbnail.png`），Git 无法进行有意义的行级 diff，也无法合并冲突。平时本地迭代不必每次提交，建议只在里程碑或发版时和 `index.html` / `DESIGN.md` / `version.json` 一起提交；避免多人同时修改同一个工程文件。`.gitattributes` 已把 `*.figcraft` 标记为二进制。
+- **从本机 FigCraft 同步**：本机工作副本位于 FigCraft 的 Agent 文件夹（`~/Documents/ArtCraft/Agents/FigCraft/Muse Design System.figcraft`，这是写设计的工作台，不是长期存档）。保存后复制并重命名为本目录的 `figcraft/muse-design-system.figcraft` 即可；提交前确认 `02 · Guidelines` 的来源使用仓库地址（`https://github.com/kkoshin/Muse`），不要写入本机绝对路径。
+- 当前文件已脱敏，仓库内不包含本机用户名或绝对路径。
 
 ## 迭代流程
 
