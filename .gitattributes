@@ -1,2 +1,6 @@
 # The design prototype is documentation, not application source.
 docs/design/** linguist-documentation
+
+# FigCraft design project: binary ZIP (document.json + thumbnail.png).
+# Keep it out of text diffs/merges; commit as a snapshot at milestones/releases.
+*.figcraft binary
